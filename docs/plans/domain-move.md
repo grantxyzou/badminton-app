@@ -39,6 +39,7 @@ From `grep -rl grantzou.com` outside `docs/`, grouped by who has to act:
 | Widgets: `BpmWidgetPlugin.swift` / `.java` allowed hosts | Already list `motioncraft-bpm.com`; add the exact new host if it is a subdomain | Store build |
 | `native/www/index.html` | The fallback redirect | Store build |
 | Blob storage CORS (`scripts/assets/storage-setup.sh`) | Add the new origin | Grant, one command |
+| Grant's portfolio (`grantxyzou/aigrant`, `api/bpm-stats.js`) | Reads `/api/reports/metrics` for the live numbers on its BPM case study; its default URL names the old host. Set `BPM_REPORTS_URL` in its Vercel project (or change the default) before phase F, when API calls on the old host start answering 410 and the strip would quietly disappear | Grant, Vercel setting |
 | Gmail scripts still installed | `BPM_URL` names the old host in each club's copy | Every organiser still on the script; phase 3 of the forwarding plan exists so there are none |
 | Members' sessions | Cookies are per host, so everyone signs in once on the new host | Members, once |
 
