@@ -1,35 +1,92 @@
-# Season wrapped: a shareable story card
+# Season wrapped: every member's year in story screens
 
 **Track:** North Star — between-session engagement (ROADMAP §LOCKED); the share-card pipeline the Set-up card already built (`equipment-setup-card.md`).
-**Status:** intent — parked in the backlog by Grant on 2026-11-04 ("plan it but back log"); nothing built.
-**Review on:** 2026-12-16 — is there a year-end moment worth building this for (a card drawn from the season's sessions, games and kudos), and has `GET /api/stats/attendance` got a season's worth of rows to draw from? If not, push to the next season end.
+**Status:** intent — content decided by Grant on 2026-12-03; nothing built.
+**Review on:** 2026-12-16 — is it being built for this year end? If yes: of 2026's sessions, how many have tubes logged and how many members logged at least one game (both decide which screens can ship)? If no: push to the next season end.
 
 ## Problem
 
 Grant, 2026-11-04: *"Spotify wrap but for badminton shareable to social media story."*
 
-Nothing in the app today gives a member a reason to post about the club. The one share surface is the Set-up card's gear image, which is about equipment, not about them. A season card — sessions played, games logged, kudos received, level then and now, how many people you played with — is the kind of thing a member posts without being asked, and every post is an invite the club did not have to send.
+Grant, 2026-12-03, after seeing a Wrapped of his own year building the app: *"What if everyone in BPM has a BPM Year End?"* — and on its content: *"something creative but relatable"*, *"Avoid using animal"*, *"Healthy competition is good"*.
+
+Nothing in the app today gives a member a reason to post about the club. The one share surface is the Set-up card's gear image, which is about equipment, not about them. A season story is the kind of thing a member posts without being asked, and every post is an invite the club did not have to send.
 
 No member has asked for this. It is Grant's idea.
 
 ## Kill criterion
 
-- A `wrapped_shared` engagement event, written when the share sheet is confirmed (never on open). If under a fifth of the members who open the card share it in its first month, the card is a curiosity and the next season's version is not built.
-- If anyone asks for a partner's name to be taken off a posted card, the names rule below was wrong in the other direction and the card loses partners entirely.
+- A `wrapped_shared` engagement event, written when the share sheet is confirmed (never on open). If under a fifth of the members who open their story share it in its first month, it is a curiosity and the next season's version is not built.
+- If anyone asks for their name to be taken off someone else's posted card, the two-sided consent below was not enough, and rivals and partners leave the shareable card (they stay in the story).
 
 ## Non-goals
 
-- Naming other members on the card. The roster is club-private; a card posted to Instagram carries only the member's own numbers and counts ("played with 14 people"), never a partner's name. Kudos appear as a count, never a note or a rater.
-- Attendance guilt. The card counts what the member DID; it never shows sessions missed, a lapsed streak or a rank against the club (the "nothing counts sessions you missed" rule, and the club-comparison consent gate).
-- A server-rendered image. The card is drawn on the phone by the canvas path the Set-up card uses, and shared through the native share sheet; nothing is uploaded.
-- A video or animation. One still, story-sized.
+- **Anything about what a member did NOT do**: sessions missed, late cancels, losing streaks, a lapsed streak. The story celebrates the year (the Stats rule "nothing counts sessions you missed").
+- **Money**: no amount paid, owed or spent, on any screen or on the card.
+- **Animals.** A shuttle is a shuttle: no "birds", feathers or geese in the copy (Grant, 2026-12-03).
+- **A bottom of any list.** Competition shows only the top; nobody is told they placed last.
+- **A server-rendered image.** The card is drawn on the phone by the canvas path the Set-up card uses, and shared through the native share sheet; nothing is uploaded.
+- **A video.** The story is screens to tap through; the card is one still, story-sized.
+
+## Decisions
+
+- **2026-12-03 — Privacy is the player's call, not the app's.** Grant: *"privacy here is … the players cuz at the end of the day chooses to share or not."* This replaces the 2026-11-04 draft's "never name another member". Before sharing, the player sees the card and turns each line on or off. A line naming another member (a rival, a partner) needs the other person's consent too: it appears only if that person also has club comparison revealed (below).
+- **2026-12-03 — Content is creative and relatable.** Each number is turned into something a club member can picture (a flight, the CN Tower, Vancouver rain). The test for a line: would someone screenshot it and send it to the group chat?
+- **2026-12-03 — Healthy competition is in.** Club awards and rankings use the consent Stats already asks for (`ClubConsentSheet`, `lib/useStatsPrivacy.ts`, `isComparisonRevealed()` in `lib/statsPrivacy.ts`): a member who revealed club comparison is ranked and can be named; a member who kept it private gets their own story with no rankings. No new setting.
+- **2026-12-03 — Only the top is shown, and everyone gets an award.** A placing appears only when it flatters ("top 10% for hours on court"); below that, the screen shows a personal best instead. A member who tops nothing club-wide gets an award against their own year (e.g. "most improved since June").
 
 ## Shape (proposed, not built)
 
+### The screens
+
+Sample numbers. A screen with no data for this member is skipped, never shown as zero.
+
+**Your year**
+
+| Screen | Sample copy | Built from |
+|---|---|---|
+| Hours on court | "58 hours on court. That's Vancouver to Hong Kong and back, twice." (about 14 h each way) | sessions attended (not waitlisted, not removed) × each session's start to `endDatetime` (optional on legacy sessions: skip those) |
+| Thursday nights | "31 Thursday nights. While Vancouver rained, you played." | the same sessions, counted |
+| Points played | "1,820 points played, more than the 1,776 stairs of the CN Tower." (or a share of the Grouse Grind's 2,830 steps) | `gameResults`: the sum of both scores in every game the member played |
+| Shuttles | "You went through about 56 shuttles, 4½ tubes' worth." | each attended session's pooled tubes (`lib/birdUsages.ts`) × 12 ÷ that session's players |
+| Strings | "You broke 4 strings. The stringer knows you by name." / "26 lbs, every time." | `stringingJobs` for the member |
+| Then and now | "Level 4.2 → 5.0 since June." | level check-ins (`assessments`), first and latest of the season |
+| Brought friends | "You brought 3 friends to their first BPM night." | plus-ones (`lib/plusOne.ts`) |
+
+**Your rivalries** (lines naming another member follow the two-sided consent above)
+
+| Screen | Sample copy | Built from |
+|---|---|---|
+| Rival | "Your rival: Kento. 5–4 to you this year." | `gameResults`: the opponent faced most often, head-to-head record |
+| Best partnership | "You and Viktor won 8 of 11." | `gameResults`: the teammate played with most, wins together |
+| Game of the year | "24–22 against Kento and Sindhu." | `gameResults`: the member's longest deuce game |
+| Deuce record | "9 games went to deuce. You won 6." | `gameResults`: games past 20–20 |
+
+**Club awards** (members who revealed club comparison only)
+
+| Award | Goes to |
+|---|---|
+| Iron Player | most sessions played |
+| Marathoner | most points played |
+| Climber | biggest level jump |
+| First on Court | most often among a session's first five sign-ups |
+| Clutch | best record in deuce games |
+| Hype Person | most kudos given (`lib/kudos.ts`) |
+| Game of the Year | the club's longest deuce game |
+
+**The card**: the member's best four or five lines from the screens above, each with an on/off toggle, on a 1080 × 1920 image.
+
+### The pieces
+
 | Piece | Where |
 |---|---|
-| A season read: sessions played, games logged, kudos received (count), level at the start and now, distinct partners — one GET, roster-narrowed, members-only gated | a new `GET /api/stats/season`, pure maths in `lib/seasonWrapped.ts` |
-| The card: 1080 × 1920, the brand's launch-screen shuttle, drawn by the Set-up card's canvas code at story size | `lib/setupShareCanvas.ts` (generalised) or a sibling, `lib/shareImage.ts` for the sheet |
-| The door: a card on Stats → You, shown once a season has enough rows; "Share your season" | `components/stats/` |
+| A season read: every number above for one member in one club, roster-narrowed, members-only gated; the club awards read once per club | a new `GET /api/stats/season`, pure maths in `lib/seasonWrapped.ts` |
+| The card: drawn by the Set-up card's canvas code at story size | `lib/setupShareCanvas.ts` (generalised) or a sibling; `lib/shareImage.ts` for the sheet |
+| The door: a card on Stats → You, shown once a season has enough rows; "See your year" | `components/stats/` |
 | The beacon: `wrapped_shared` on a confirmed share, in the `events` allowlist | `app/api/events/route.ts`, `lib/engagement.ts` |
 | The season boundary: a club setting later; the first cut is the calendar year | `lib/seasonWrapped.ts` |
+
+### Open before building
+
+- **Is the data there?** Read from production before writing code: how many 2026 sessions have tubes logged, and how many members logged at least one game. Thin game logging cuts the rivalry screens and most awards.
+- **When a session's tubes were never logged**, the shuttle count is computed from the sessions that have them and labelled "about"; it never guesses the missing nights.
