@@ -8,6 +8,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 ---
 
+## The weekly report key is an organiser's (2026-12-04)
+
+- **Only an organiser can create or replace the weekly report key**, in every club. The report now carries the club's income, and a key an admin kept would have kept reading it after they were demoted.
+- **An admin who is not an organiser sees "Only an organiser can create the report key"** on Admin → Metrics, in place of a button that would be refused. Keys already made keep working until an organiser replaces them.
+
 ## Stringing: pick the mains and crosses, and the colour (2026-12-04)
 
 - **A hybrid is picked, not typed.** A "Different string on the crosses" switch gives a second string, on your new-job form and on the player's request. The price starts at the dearer of the two strings.

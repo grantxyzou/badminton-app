@@ -11,6 +11,8 @@ interface Status {
   configured: boolean;
   keyCreatedAt: string | null;
   lastUsedAt: string | null;
+  /** This admin may create the key: an organiser (BPM's also the operator). Absent reads as yes. */
+  canMint?: boolean;
 }
 
 const when = (iso: string | null) =>
@@ -20,7 +22,8 @@ const when = (iso: string | null) =>
  * The weekly-report key (docs/plans/usage-metrics.md): a read-only secret the
  * scheduled report helper sends to read these same totals. Shown once, at
  * creation; the server keeps only its hash. "Last used" is how the admin can
- * tell the helper is actually reading.
+ * tell the helper is actually reading. Creating one is an organiser's: an
+ * admin who is not one is told so, not shown a button that is refused.
  */
 export default function ReportsKeyCard() {
   const online = useOnline();
@@ -73,6 +76,7 @@ export default function ReportsKeyCard() {
   }
 
   const caption = { margin: '0', fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' } as const;
+  const mayMint = status?.canMint !== false;
 
   return (
     <section className="glass-card p-5 flex flex-col gap-3" aria-label="Weekly report key">
@@ -95,7 +99,9 @@ export default function ReportsKeyCard() {
                 ? `Created ${when(status.keyCreatedAt)}. ${status.lastUsedAt ? `Last used ${when(status.lastUsedAt)}.` : 'Not used yet.'}`
                 : 'No key yet. It reads totals only — never names — and can be replaced at any time.'}
           </p>
-          {key ? (
+          {!mayMint ? (
+            <p style={caption} data-testid="report-key-organiser-only">Only an organiser can create the report key.</p>
+          ) : key ? (
             <div className="inner-card flex flex-col gap-2" style={{ padding: 'var(--space-3)' }}>
               <code className="fs-sm" style={{ wordBreak: 'break-all', fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                 {key}
