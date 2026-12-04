@@ -1,5 +1,8 @@
 'use client';
 
+import ColourChoice from '@/components/stringing/ColourChoice';
+import { benchColours, parseShelf, type Shelf } from '@/lib/stringShelf';
+import { sidesColour, sidesLabel } from '@/lib/stringingSides';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import AdminBackHeader from '../AdminBackHeader';
@@ -140,6 +143,14 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
   // Once the stringer types a price, a string picked afterwards never
   // overwrites it.
   const [priceTouched, setPriceTouched] = useState(false);
+  /* A hybrid's crosses, and the colour of each side
+     (docs/plans/stringing-string-pickers.md): the form used to take one text
+     box, so a hybrid was typed "A / B" by hand and a colour "· white". */
+  const [hybrid, setHybrid] = useState(false);
+  const [crossLabel, setCrossLabel] = useState('');
+  const [colourMains, setColourMains] = useState('');
+  const [colourCrosses, setColourCrosses] = useState('');
+  const [shelf, setShelf] = useState<Shelf | null>(null);
   // Paid, given away, or the stringer's own racket (docs/plans/stringing-job-kinds.md).
   const [kind, setKind] = useState<'paid' | 'free' | 'mine'>('paid');
   /* Each shelf string's restring price, and a restring with the player's own
@@ -160,6 +171,7 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
       .then(([shelf, card]) => {
         if (cancelled) return;
         if (shelf && Array.isArray(shelf.strings) && shelf.prices && typeof shelf.prices === 'object') setShelfPrices(shelf.prices);
+        setShelf(parseShelf(shelf));
         if (typeof card?.ownStringCents === 'number') setOwnCents(card.ownStringCents);
       })
       .catch(() => {
@@ -225,14 +237,40 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
   const shelfLabel = shelfLabelOf(stringLabel);
   const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toFixed(2));
   /** Typing or picking a shelf string fills its price, until the stringer types one. */
+  /** The shelf's price for what is typed: one string's, or the dearer of a hybrid's two. */
+  function shelfPriceFor(mainsTyped: string, crossTyped: string | null): number | null {
+    if (!shelfPrices) return null;
+    const m = shelfLabelOf(mainsTyped);
+    const a = m ? shelfPrices[m] ?? null : null;
+    if (crossTyped === null || !crossTyped.trim()) return a;
+    const c = shelfLabelOf(crossTyped);
+    const b = c ? shelfPrices[c] ?? null : null;
+    return a !== null && b !== null ? Math.max(a, b) : null;
+  }
+  // Until a price is typed, the field follows the string: a priced shelf
+  // string fills it, anything else empties it, so a prefill never rides
+  // along onto a string it was not for.
+  function follow(mainsTyped: string, crossTyped: string | null) {
+    if (!priceTouched) setPriceDollars(dollars(shelfPriceFor(mainsTyped, crossTyped)));
+  }
   function changeString(next: string) {
     setStringLabel(next);
-    const match = shelfLabelOf(next);
-    // Until a price is typed, the field follows the string: a priced shelf
-    // string fills it, anything else empties it, so a prefill never rides
-    // along onto a string it was not for.
-    if (!priceTouched) setPriceDollars(match && shelfPrices ? dollars(shelfPrices[match] ?? null) : '');
+    setColourMains('');
+    follow(next, hybrid ? crossLabel : null);
   }
+  function changeCross(next: string) {
+    setCrossLabel(next);
+    setColourCrosses('');
+    follow(stringLabel, next);
+  }
+  function toggleHybrid(on: boolean) {
+    setHybrid(on);
+    follow(stringLabel, on ? crossLabel : null);
+  }
+  const twoStrings = hybrid && !ownString && !!crossLabel.trim();
+  /** What the job stores: "<mains> / <crosses>" for a hybrid, as the shelf reads it. */
+  const fullLabel = sidesLabel(stringLabel, twoStrings ? crossLabel : null);
+  const fullColour = ownString ? '' : twoStrings ? sidesColour(colourMains, colourCrosses) : colourMains;
   /** A string they have had before comes with its tension, when one was recorded. */
   function pickString(s: StringSuggestion) {
     changeString(s.label);
@@ -298,7 +336,8 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
             ? { walkUp: true, memberName: walkUp.name, walkUpContact: walkUpContact.trim() || null }
             : { memberId: picked!.id, memberName: picked!.name }),
           racketLabel: racketLabel.trim(),
-          stringLabel: stringLabel.trim(),
+          stringLabel: fullLabel,
+          ...(fullColour ? { stringColor: fullColour } : {}),
           ...(ownString ? { ownString: true } : {}),
           tensionMains: mains,
           tensionCrosses: crosses,
@@ -483,6 +522,43 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
               maxLength={80}
               list="intake-offered-strings"
             />
+            {!ownString && !!stringLabel.trim() && (
+              <ColourChoice
+                label={twoStrings ? t('colourMains') : t('colour')}
+                colours={benchColours(shelf, stringLabel)}
+                value={colourMains}
+                onChange={setColourMains}
+                any
+                customs={shelf?.customColours}
+              />
+            )}
+            {!ownString && (
+              <label className="cc-checkbox" style={{ color: 'var(--text-secondary)' }}>
+                <input type="checkbox" checked={hybrid} onChange={(e) => toggleHybrid(e.target.checked)} />
+                {t('hybridToggle')}
+              </label>
+            )}
+            {hybrid && !ownString && (
+              <input
+                type="text"
+                value={crossLabel}
+                onChange={(e) => changeCross(e.target.value)}
+                placeholder={t('crossesPlaceholder')}
+                aria-label={t('crossesPlaceholder')}
+                maxLength={38}
+                list="intake-offered-strings"
+              />
+            )}
+            {twoStrings && (
+              <ColourChoice
+                label={t('colourCrosses')}
+                colours={benchColours(shelf, crossLabel)}
+                value={colourCrosses}
+                onChange={setColourCrosses}
+                any
+                customs={shelf?.customColours}
+              />
+            )}
             <label className="cc-checkbox" style={{ color: 'var(--text-secondary)' }}>
               <input type="checkbox" checked={ownString} onChange={(e) => setOwnString(e.target.checked)} />
               {t('ownStringToggle')}

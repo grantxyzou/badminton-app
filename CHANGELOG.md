@@ -8,6 +8,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 ---
 
+## Stringing: pick the mains and crosses, and the colour (2026-12-04)
+
+- **A hybrid is picked, not typed.** A "Different string on the crosses" switch gives a second string, on your new-job form and on the player's request. The price starts at the dearer of the two strings.
+- **You can say the colour.** The new-job form has a colour row, and a job's page lets you set or change it afterwards. A hybrid has one row per side.
+- **Players see a colour choice whenever the string has one**, with "Any" first when there is more than one. Before, the first colour was chosen for them.
+
 ## Stringing: free jobs and your own rackets (2026-12-04)
 
 - **A job can be Paid, Free or My racket.** One tap on the new-job form and on the job page. A free job owes nothing and the player's card says "Free"; a job that has been paid cannot be made free.

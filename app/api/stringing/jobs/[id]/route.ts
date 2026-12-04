@@ -408,6 +408,18 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       else delete next.ownString;
     }
 
+    /* The colour of the string that went in (docs/plans/stringing-string-pickers.md).
+       Admin only, like `ownString`: a correction to the spec, which moves the
+       shelf's per-colour count and nobody's bill. A string or `null`. */
+    if (body.stringColor !== undefined) {
+      if (body.stringColor !== null && (typeof body.stringColor !== 'string' || body.stringColor.trim().length > 64)) {
+        return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+      }
+      const colour = typeof body.stringColor === 'string' ? body.stringColor.trim() : '';
+      if (colour) next.stringColor = colour;
+      else delete next.stringColor;
+    }
+
     if (body.paid !== undefined) {
       // A credit payment is un-ticked through a review (docs/plans/money-audit.md,
       // gap 6): the job stays paid; `review: true` files it under Needs a look.
@@ -578,7 +590,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     await mirrorStringingChanged(scope, firstPriceOnPaid ? { ...job, paidAt: null } : job, written);
     // Marking a job the player's own string hands its set back to the shelf:
     // players should not read "Out" for another minute.
-    if ((job.ownString === true) !== (next.ownString === true)) forgetShelfExtras(scope.groupId);
+    if ((job.ownString === true) !== (next.ownString === true) || (job.stringColor ?? '') !== (next.stringColor ?? '')) forgetShelfExtras(scope.groupId);
 
     /* THE NOTIFICATION SEAM'S ONLY CALLER.
        `lib/stringingNotify.ts` and its adapter shipped with nothing on either

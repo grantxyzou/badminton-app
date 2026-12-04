@@ -11,7 +11,7 @@ import type { ColourStock, StockBand } from './stringStockMath';
 import { formatServicePrice } from './stringingRateCard';
 import {
   colourIdOf, comboParts, hexOfCustom, isComboColourId, isCustomColourId, isStringColourId, normaliseColourList,
-  normaliseCustomColours, reelColourEnglish,
+  normaliseCustomColours, reelColourEnglish, STRING_PALETTE,
   type ComboColourId, type CustomColour, type ReelColourId, type StringColourId,
 } from './stringPalette';
 
@@ -477,4 +477,22 @@ export function requestColours(shelf: Shelf | null, label: string, item: Catalog
   const out = stocked.inStock.map(fromId).filter(known);
   if (stocked.mixed) for (const c of base) if (!out.some((o) => o.name === c.name)) out.push(c);
   return out;
+}
+
+/**
+ * The colours the BENCH may record for a string
+ * (docs/plans/stringing-string-pickers.md): the club's reel colours for it,
+ * else the whole palette. Never narrowed by stock, unlike `requestColours`:
+ * the stringer is holding the string, and a count can lag the shelf.
+ */
+export function benchColours(shelf: Shelf | null, label: string): RequestColour[] {
+  const customs = shelf?.customColours ?? [];
+  const key = label.trim().toLowerCase();
+  const own = shelf?.strings.find((s) => s.toLowerCase() === key);
+  const reel = own ? shelf?.colours[own] ?? [] : [];
+  const ids: ReelColourId[] = reel.length > 0 ? reel : [...STRING_PALETTE];
+  return ids.flatMap((id) => {
+    const name = reelColourEnglish(id, customs);
+    return name ? [{ id, name, fill: reelColourFill(id) }] : [];
+  });
 }

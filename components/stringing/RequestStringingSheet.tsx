@@ -11,6 +11,8 @@ import { stringSpecLine } from '@/lib/gearSetup';
 import { parseShelf, requestColours, shelfPrice, stringTypeOf, typeBand, type RequestColour, type Shelf } from '@/lib/stringShelf';
 import type { CatalogItem } from '@/lib/types';
 import StockBadge from './StockBadge';
+import ColourChoice from './ColourChoice';
+import { sidesColour, sidesLabel } from '@/lib/stringingSides';
 import { useReelColourName } from './StringColours';
 import StringPackImage from './StringPackImage';
 import StringingStory from './StringingStory';
@@ -145,6 +147,11 @@ export default function RequestStringingSheet({ open, onClose, onRequested, gear
   const [ownString, setOwnString] = useState(false);
   const [ownLabel, setOwnLabel] = useState('');
   const [pickedColour, setPickedColour] = useState('');
+  /* A hybrid: a different string on the crosses, picked from the same shelf
+     (docs/plans/stringing-string-pickers.md). */
+  const [hybrid, setHybrid] = useState(false);
+  const [crossString, setCrossString] = useState('');
+  const [crossColour, setCrossColour] = useState('');
   const [customString, setCustomString] = useState('');
   const [tension, setTension] = useState(26);
   const [crosses, setCrosses] = useState(28);
@@ -191,6 +198,9 @@ export default function RequestStringingSheet({ open, onClose, onRequested, gear
     setOwnString(false);
     setOwnLabel('');
     setPickedColour('');
+    setHybrid(false);
+    setCrossString('');
+    setCrossColour('');
     setCustomString('');
     setTension(initialTension ?? 26);
     setCrosses(initialTension ? crossesFor(initialTension) : 28);
@@ -308,15 +318,29 @@ export default function RequestStringingSheet({ open, onClose, onRequested, gear
     () => (!mustBeCustom && !ownString && pickedString ? requestColours(shelf, pickedString, pickedItem) : []),
     [mustBeCustom, ownString, pickedString, shelf, pickedItem],
   );
-  /* More than one colour asks which; a single colour (or a two-tone, which is
-     one name) is sent as it is; an unlinked string or your own sends none. */
-  const stringColor = mustBeCustom || ownString ? '' : colours.length > 1 ? pickedColour : colours[0]?.name ?? '';
+  /* The crosses of a hybrid: any other shelf string that is not out. */
+  const twoStrings = hybrid && !mustBeCustom && !ownString && !!pickedString;
+  const crossOptions = twoStrings ? offered.filter((l) => l !== pickedString && !isOut(l)) : [];
+  const crosses2 = twoStrings && crossOptions.includes(crossString) ? crossString : '';
+  const crossColours = useMemo(
+    () => (crosses2 ? requestColours(shelf, crosses2, itemFor(crosses2)) : []),
+    // `itemFor` reads the catalog, which `pickedItem` already tracks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [crosses2, shelf, pickedItem],
+  );
+  /* One colour is sent as it is; more than one asks, with "Any" (the stringer
+     picks) first; an unlinked string or your own sends none. */
+  const sideColour = (list: RequestColour[], picked: string) =>
+    list.length === 1 ? list[0].name : list.some((c) => c.name === picked) ? picked : '';
+  const mainsColour = mustBeCustom || ownString ? '' : sideColour(colours, pickedColour);
+  const stringColor = crosses2 ? sidesColour(mainsColour, sideColour(crossColours, crossColour)) : mainsColour;
   /** A colour in the member's language; the stored name for one the palette does not name. */
   const colourText = (c: RequestColour | undefined) => (c ? (c.id ? colourName(c.id) : c.name) : '');
-  const shownColour = colourText(colours.find((c) => c.name === stringColor));
+  const shownColour = [colours.find((c) => c.name === mainsColour), crosses2 ? crossColours.find((c) => c.name === sideColour(crossColours, crossColour)) : undefined]
+    .map(colourText).filter(Boolean).join(' / ');
 
   const clamp = (n: number) => Math.max(TENSION_MIN_LB, Math.min(TENSION_MAX_LB, n));
-  const stringLabel = (mustBeCustom ? customString : ownString ? ownLabel : pickedString).trim();
+  const stringLabel = (mustBeCustom ? customString : ownString ? ownLabel : sidesLabel(pickedString, crosses2)).trim();
   const mains = tension;
   const finalCrosses = splitTension ? crosses : crossesFor(mains);
   /** Step 1 is answered: a racket and a string. Out of stock is unpickable. */
@@ -325,20 +349,22 @@ export default function RequestStringingSheet({ open, onClose, onRequested, gear
   // Unknown shows no figure at all, like a string with no price set: saying
   // "Ask" off a failed read would be a failure dressed as an answer.
   const ownPriceText = ownPriceCents === 'unknown' ? null : formatServicePrice(ownPriceCents) ?? t('offer.priceAsk');
-  const summaryPrice = ownString ? ownPriceText : !mustBeCustom && pickedString ? priceText(pickedString) : null;
-
-  /* A colour is asked only of a string in more than one, and the catalog can
-     answer after the string was picked (a "Restring with this string" link
-     picks before the catalog loads). Default to the first, as a tap does. */
-  useEffect(() => {
-    if (colours.length > 1 && !colours.some((c) => c.name === pickedColour)) setPickedColour(colours[0].name);
-  }, [colours, pickedColour]);
+  /* A hybrid shows the dearer of its two strings' prices, the figure the
+     bench's form starts at; "Ask" when either has none. */
+  const hybridPrice = () => {
+    const a = shelf?.prices[pickedString];
+    const b = shelf?.prices[crosses2];
+    return typeof a === 'number' && typeof b === 'number' ? formatServicePrice(Math.max(a, b)) : t('offer.priceAsk');
+  };
+  const summaryPrice = ownString ? ownPriceText : mustBeCustom || !pickedString ? null : crosses2 ? hybridPrice() : priceText(pickedString);
 
   function pick(label: string) {
     if (isOut(label)) return;
     setOwnString(false);
     setPickedString(label);
-    setPickedColour(requestColours(shelf, label, itemFor(label))[0]?.name ?? '');
+    // "Any" until they say: the stringer picks.
+    setPickedColour('');
+    if (label === crossString) { setCrossString(''); setCrossColour(''); }
   }
 
   function splitApart() {
@@ -565,7 +591,7 @@ export default function RequestStringingSheet({ open, onClose, onRequested, gear
                 type="button"
                 role="radio"
                 aria-checked={ownString}
-                onClick={() => { setOwnString(true); setPickedString(''); }}
+                onClick={() => { setOwnString(true); setPickedString(''); setHybrid(false); }}
                 style={{ ...ROW, ...(ownString ? ROW_ON : null), cursor: 'pointer' }}
               >
                 <span className="material-icons icon-lg" aria-hidden="true" style={{ flex: 'none', color: ownString ? 'var(--accent)' : 'var(--text-muted)' }}>
@@ -594,31 +620,42 @@ export default function RequestStringingSheet({ open, onClose, onRequested, gear
                 autoFocus
               />
             )}
-            {colours.length > 1 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-05)' }}>
-                <span className="section-label-muted">{t('colour')}</span>
-                <div role="radiogroup" aria-label={t('colour')} style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'var(--space-2)' }}>
-                  {colours.map((c) => {
-                    const on = pickedColour === c.name;
-                    return (
-                      <button
-                        key={c.name}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => setPickedColour(c.name)}
-                        style={{ minHeight: 44, padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'inherit' }}
-                      >
-                        {/* The app's chip (`.filter-chip`), inside a 44px hit area. */}
-                        <span className={on ? 'filter-chip filter-chip--applied' : 'filter-chip'}>
-                          <span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: '50%', background: c.fill, boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 30%, transparent)' }} />
-                          {colourText(c)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            {colours.length > 0 && (
+              <ColourChoice
+                label={crosses2 ? t('colourMains') : t('colour')}
+                colours={colours}
+                value={mainsColour}
+                onChange={setPickedColour}
+                any={colours.length > 1}
+                customs={shelf?.customColours}
+              />
+            )}
+            {/* A hybrid: the crosses from the same shelf. Offered once a string
+                is picked and there is another to pair it with. */}
+            {!ownString && !!pickedString && offered.some((l) => l !== pickedString && !isOut(l)) && (
+              <label className="cc-checkbox" style={{ color: 'var(--text-secondary)' }}>
+                <input type="checkbox" checked={hybrid} onChange={(e) => setHybrid(e.target.checked)} />
+                {t('hybridToggle')}
+              </label>
+            )}
+            {twoStrings && (
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                <span className="section-label-muted">{t('crossesString')}</span>
+                <select value={crosses2} onChange={(e) => { setCrossString(e.target.value); setCrossColour(''); }} aria-label={t('crossesString')}>
+                  <option value="">{t('crossesPick')}</option>
+                  {crossOptions.map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </label>
+            )}
+            {crosses2 && crossColours.length > 0 && (
+              <ColourChoice
+                label={t('colourCrosses')}
+                colours={crossColours}
+                value={sideColour(crossColours, crossColour)}
+                onChange={setCrossColour}
+                any={crossColours.length > 1}
+                customs={shelf?.customColours}
+              />
             )}
           </>
         )}
