@@ -26,6 +26,8 @@ import { emailWalkUp } from '@/lib/stringingWalkUpEmail';
 import { notifyStringerOfAssignment } from '@/lib/stringingRequestNotify';
 import { isArchived } from '@/lib/stringingOrder';
 import { mirrorStringingChanged, mirrorStringingDeleted } from '@/lib/ledgerMirror';
+import { isNoCharge } from '@/lib/stringingCharge';
+import { withListPrice } from '@/lib/stringingListPrice';
 import { leavesAUse, recordStringUse } from '@/lib/stringStock';
 import { forgetShelfExtras } from '@/lib/stringShelfRead';
 import type { StringingJob, PendingEdit, WalkUpEmailStamp } from '@/lib/types';
@@ -248,7 +250,34 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       }
     }
 
-    if (body.priceCents !== undefined) {
+    /* NO CHARGE, as a decision (docs/plans/stringing-job-kinds.md): a restring
+       given away (`'free'`) or the stringer's own racket (`'mine'`); `null`
+       takes the mark off. Admin only: a stringer's body allows `status` alone
+       and was refused above. It takes the price with it, so it follows the
+       price's own rule for money already received: a PAID job is not made
+       free underneath its payment (un-pay it first). Nobody is asked, as they
+       are for a new price: owing nothing is never a surprise worth a prompt. */
+    if (body.noCharge !== undefined) {
+      if (body.noCharge !== null && !isNoCharge(body.noCharge)) {
+        return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+      }
+      if (body.noCharge !== null) {
+        if (typeof body.priceCents === 'number' && body.priceCents > 0) {
+          return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+        }
+        if (job.paidAt && body.paid !== false) {
+          return NextResponse.json({ error: 'job_paid' }, { status: 409 });
+        }
+        next.noCharge = body.noCharge;
+        next.priceCents = null;
+        // A proposed new price is over with the price itself.
+        if (next.pendingEdit?.priceCents !== undefined) next.pendingEdit = null;
+      } else {
+        delete next.noCharge;
+      }
+    }
+
+    if (body.priceCents !== undefined && !(isNoCharge(body.noCharge))) {
       const p = body.priceCents;
       const valid = p === null || (Number.isInteger(p) && p >= 0 && p <= 100000);
       if (!valid) return NextResponse.json({ error: 'invalid_price' }, { status: 400 });
@@ -294,6 +323,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         return NextResponse.json({ error: 'confirm_required' }, { status: 409 });
       }
       next.priceCents = p;
+      // A price makes it a paid job, whatever it was marked before.
+      if (typeof p === 'number' && p > 0) delete next.noCharge;
       /**
        * A forced write INVALIDATES any outstanding proposal.
        *
@@ -500,10 +531,16 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
       next.walkUpEmails = { ...job.walkUpEmails, ready: { at: now, ok: false, sending: true } };
     }
 
+    // The shelf's price beside the job's own, whenever the price or the string
+    // it is for moved, so a discount is measured against that day's shelf.
+    const pricedAnew = next.priceCents !== job.priceCents || next.stringLabel !== job.stringLabel
+      || (next.ownString === true) !== (job.ownString === true);
+    const toWrite = pricedAnew ? await withListPrice(scope.groupId, next) : next;
+
     // `replace`, not `upsert`: a job archived and DELETED from another phone
     // between the read above and this write must stay deleted, not come back
     // with a new status and its price intact.
-    const written = await scope.replace('stringingJobs', next, memberId);
+    const written = await scope.replace('stringingJobs', toWrite, memberId);
     if (!written) {
       // `undefined` is "gone or changed under you": a job edited from another
       // phone between the read and this write is still there, and the tap

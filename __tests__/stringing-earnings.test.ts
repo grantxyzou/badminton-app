@@ -265,6 +265,90 @@ describe('summarizeEarnings', () => {
     });
   });
 
+  describe('job kinds: paid work, and what was given away', () => {
+    it('a free job and the stringer’s own racket are not work, and their string is counted apart', () => {
+      const s = fold([
+        job({ paidAt: '2026-11-12T00:00:00Z' }), // paid work: $30, one $10 set
+        job({ priceCents: null, noCharge: 'free' }),
+        job({ priceCents: 0, noCharge: 'mine' }),
+        job({ priceCents: null }), // nobody has said what this one was
+      ]);
+      const m = nov(s);
+      expect(m).toMatchObject({ jobs: 2, workCents: 3000, collectedCents: 3000, stringCostCents: 2000, sets: 2, unpricedJobs: 1 });
+      expect(m.free).toEqual({ jobs: 1, sets: 1, costCents: 1000 });
+      expect(m.mine).toEqual({ jobs: 1, sets: 1, costCents: 1000 });
+      // The rows are paid work only, and still add up to the month.
+      expect(m.strings).toEqual([{ key: 's:BG80', jobs: 2, sets: 2, workCents: 3000, costCents: 2000 }]);
+      // All four sets left the shelf, whoever paid.
+      const stock = summarizeStringStock({
+        offered: ['BG80'], links: {}, purchases: [purchase()], catalog: new Map(),
+        jobs: [1, 2, 3, 4].map((i) => ({ id: `k${i}`, stringLabel: 'BG80', status: 'picked_up' as const, strungAt: '2026-11-10T03:00:00Z' })),
+      });
+      expect(stock.lines[0].usedSets).toBe(4);
+    });
+
+    it('lists the not-priced jobs to be sorted, oldest first, and never a marked one', () => {
+      const s = fold([
+        job({ id: 'late', priceCents: null, memberId: 'm-lin', strungAt: '2026-11-12T03:00:00Z' }),
+        job({ id: 'early', priceCents: null, memberId: 'm-lin', strungAt: '2026-11-03T03:00:00Z', stringLabel: 'BG80' }),
+        job({ id: 'free', priceCents: null, memberId: 'm-lin', noCharge: 'free' }),
+        job({ id: 'paid', memberId: 'm-lin' }),
+      ]);
+      expect(nov(s).unpriced).toEqual([
+        { jobId: 'early', memberId: 'm-lin', jobNo: 'J-early', who: 'Lin', string: 'BG80', since: '2026-11-03T03:00:00Z' },
+        { jobId: 'late', memberId: 'm-lin', jobNo: 'J-late', who: 'Lin', string: 'BG80', since: '2026-11-12T03:00:00Z' },
+      ]);
+    });
+
+    it('a price always wins over a no-charge mark', () => {
+      const s = fold([job({ noCharge: 'free', priceCents: 2500 })]);
+      expect(nov(s)).toMatchObject({ jobs: 1, workCents: 2500 });
+      expect(nov(s).free.jobs).toBe(0);
+    });
+
+    it('counts a discount against the shelf price recorded with the job', () => {
+      const s = fold([
+        job({ priceCents: 1200, listCents: 2000 }), // $8 off
+        job({ priceCents: 2000, listCents: 2000 }), // full price
+        job({ priceCents: 2500, listCents: 2000 }), // dearer: not a discount
+        job({ priceCents: 1000 }), // from before list prices: unknown, so none
+        job({ priceCents: null, noCharge: 'free', listCents: 2000 }), // free is not a discount
+      ]);
+      expect(nov(s)).toMatchObject({ discountJobs: 1, discountCents: 800, workCents: 6700 });
+    });
+
+    it('a free job with a string nobody can cost is said under given away, not under paid work', () => {
+      const s = fold([job({ priceCents: null, noCharge: 'free', stringLabel: 'Aerobite' }), job()]);
+      expect(nov(s)).toMatchObject({ unknownCostJobs: 0, givenUnknownCostJobs: 1 });
+      expect(nov(s).free).toEqual({ jobs: 1, sets: 1, costCents: 0 });
+    });
+
+    it('a deleted free job keeps its string under given away', () => {
+      const uses: StringUse[] = [
+        { id: 'su-g', kind: 'stringUse', jobId: 'g', stringLabel: 'BG80', strungAt: '2026-11-10T03:00:00Z', deletedAt: '2026-11-20T00:00:00Z', noCharge: 'free' },
+      ];
+      const stock = summarizeStringStock({
+        offered: ['BG80'], links: {}, purchases: [purchase()], catalog: new Map(), jobs: withDeletedUses([], uses),
+      });
+      const s = summarizeEarnings({ jobs: deletedPaidJobs(uses, new Set()), stock, now: NOW });
+      expect(nov(s)).toMatchObject({ jobs: 0, workCents: 0, unpriced: [] });
+      expect(nov(s).free).toEqual({ jobs: 1, sets: 1, costCents: 1000 });
+    });
+
+    it('the report carries given away, discounts and the overall figure', () => {
+      const report = buildStringEarningsReport(fold([
+        job({ paidAt: '2026-11-12T00:00:00Z', priceCents: 1200, listCents: 2000 }),
+        job({ priceCents: null, noCharge: 'free' }),
+        job({ priceCents: null, noCharge: 'mine' }),
+      ]));
+      expect(report.totals).toMatchObject({
+        jobs: 1, workCents: 1200, stringCostCents: 1000, afterStringCostCents: 200,
+        freeJobs: 1, freeStringCostCents: 1000, mineJobs: 1, mineStringCostCents: 1000,
+        discountJobs: 1, discountCents: 800, overallCents: -1800,
+      });
+    });
+  });
+
   describe('the report', () => {
     it('carries the page’s months as totals, and no name', () => {
       const s = fold([

@@ -25,11 +25,19 @@
  * A DELETED job that was PAID still counts (`deletedPaidJobs`): the money
  * came in, and the ledger keeps it, so the month it was strung in keeps it
  * too. A deleted job that was never paid owes nothing and is not here.
+ *
+ * WORK IS PAID WORK (docs/plans/stringing-job-kinds.md; Grant, 2026-12-04).
+ * A job marked no-charge — a restring given away, or the stringer's own
+ * racket (`noChargeOf`) — is not work done and not "not priced": its string
+ * is counted apart, under `given`, so the headline is what paid work made
+ * and the string given away is still said, never hidden. A paid job under
+ * the shelf's price of its day adds to `discount`.
  */
 import type { StringingJob } from './types';
 import { STRUNG_STATUSES, strungAtOf, type StringStockSummary } from './stringStockMath';
 import type { StringUse } from './stringStock';
 import { awaitingInvoice, isBillable } from './stringingBilling';
+import { discountCents, noChargeOf, type NoCharge } from './stringingCharge';
 import { lastMonths, monthOf } from './memberPayments';
 
 /**
@@ -43,13 +51,13 @@ export const EARNINGS_MAX_MONTHS = 36;
 
 /** The fields the fold reads: the route projects exactly these. */
 export type EarningsJob = Pick<StringingJob, 'id' | 'jobNo' | 'memberName' | 'status' | 'priceCents' | 'paidAt' | 'stringLabel' | 'createdAt'> &
-  Partial<Pick<StringingJob, 'billOn' | 'cancelledAt' | 'ownString'>> & {
+  Partial<Pick<StringingJob, 'billOn' | 'cancelledAt' | 'ownString' | 'noCharge' | 'listCents' | 'memberId'>> & {
     invoice?: { sentAt?: string; lastSentAt?: string } | null;
     history?: unknown;
   };
 
 export const EARNINGS_JOB_SELECT =
-  'c.id, c.jobNo, c.memberName, c.status, c.priceCents, c.paidAt, c.stringLabel, c.createdAt, c.billOn, c.cancelledAt, c.ownString, c.invoice, c.history';
+  'c.id, c.memberId, c.jobNo, c.memberName, c.status, c.priceCents, c.paidAt, c.stringLabel, c.createdAt, c.billOn, c.cancelledAt, c.ownString, c.invoice, c.history, c.noCharge, c.listCents';
 
 /**
  * Why it is still waiting: `invoiced` (sent, unpaid), `owed` (billed at Ready,
@@ -67,6 +75,25 @@ export interface EarningsWaiting {
    *  a bill at Ready, otherwise when it was strung. */
   since: string | null;
   amountCents: number;
+}
+
+/** A strung job nobody has priced or marked: the page lists it to be sorted. */
+export interface EarningsUnpriced {
+  jobId: string;
+  /** The job's partition key, which a write to it needs. Admin read only. */
+  memberId: string;
+  jobNo: string;
+  who: string;
+  string: string;
+  /** When it was strung, else made. */
+  since: string | null;
+}
+
+/** String that left the shelf for no charge. */
+export interface EarningsGiven {
+  jobs: number;
+  sets: number;
+  costCents: number;
 }
 
 export interface EarningsStringMonth {
@@ -93,6 +120,17 @@ export interface EarningsMonth {
   unpricedJobs: number;
   /** Club-string jobs whose set has no known cost, so it came off as $0. */
   unknownCostJobs: number;
+  /** Given away, apart from everything above: free restrings, and the
+   *  stringer's own rackets. Their string is NOT in `stringCostCents`. */
+  free: EarningsGiven;
+  mine: EarningsGiven;
+  /** No-charge jobs whose string has no known cost, so `free`/`mine` are short. */
+  givenUnknownCostJobs: number;
+  /** Paid jobs priced under the shelf's price of their day, and by how much. */
+  discountJobs: number;
+  discountCents: number;
+  /** The not-priced jobs themselves, oldest first (absent on a deleted job's row). */
+  unpriced: EarningsUnpriced[];
   strings: EarningsStringMonth[];
   /** Oldest first. */
   waiting: EarningsWaiting[];
@@ -166,21 +204,25 @@ const counted = (j: EarningsJob): boolean => STRUNG_STATUSES.has(j.status) && !(
 const monthOfJob = (j: EarningsJob): string | null => monthOf(strungAtOf(j) ?? j.createdAt);
 
 /**
- * The deleted jobs that still count: those PAID when they left (Grant,
- * 2026-11-27: "Keep delete"). A deleted job's `stringUse` row carries its
- * price and when it was paid since then; a row with neither (an unpaid job,
- * or one deleted before the row carried money) is the shelf's alone. A job
- * still stored is never taken from its row.
+ * The deleted jobs that still count (Grant, 2026-11-27: "Keep delete"): those
+ * PAID when they left, whose money stays earned, and those marked no-charge,
+ * whose string stays given away. A deleted job's `stringUse` row carries its
+ * price and paid date, or its no-charge mark; a row with neither (an unpaid
+ * job, or one deleted before the row carried them) is the shelf's alone. A
+ * job still stored is never taken from its row.
  */
 export function deletedPaidJobs(uses: readonly StringUse[], live: ReadonlySet<string>): EarningsJob[] {
   return uses.flatMap((u) => {
-    if (live.has(u.jobId) || typeof u.paidAt !== 'string' || !u.paidAt) return [];
-    if (typeof u.priceCents !== 'number' || u.priceCents <= 0) return [];
+    if (live.has(u.jobId)) return [];
+    const paid = typeof u.paidAt === 'string' && u.paidAt.length > 0 && typeof u.priceCents === 'number' && u.priceCents > 0;
+    const given = !paid && (u.noCharge === 'free' || u.noCharge === 'mine');
+    if (!paid && !given) return [];
     return [{
       id: u.jobId, jobNo: '', memberName: '', status: 'picked_up' as const,
-      priceCents: u.priceCents, paidAt: u.paidAt, stringLabel: u.stringLabel,
+      priceCents: paid ? (u.priceCents as number) : null, paidAt: paid ? (u.paidAt as string) : null, stringLabel: u.stringLabel,
       createdAt: u.createdAt ?? u.strungAt ?? u.deletedAt,
       ...(u.ownString ? { ownString: true as const } : {}),
+      ...(given ? { noCharge: u.noCharge } : {}),
       history: u.strungAt ? [{ status: 'strung', at: u.strungAt }] : [],
     }];
   });
@@ -213,7 +255,9 @@ export function summarizeEarnings(input: {
   const window = lastMonths(Math.max(1, Math.min(EARNINGS_MAX_MONTHS, span)), input.now);
   const byMonth = new Map<string, EarningsMonth>(window.map((month) => [month, {
     month, jobs: 0, workCents: 0, collectedCents: 0, owedCents: 0, notInvoicedCents: 0,
-    stringCostCents: 0, sets: 0, unpricedJobs: 0, unknownCostJobs: 0, strings: [], waiting: [],
+    stringCostCents: 0, sets: 0, unpricedJobs: 0, unknownCostJobs: 0,
+    free: { jobs: 0, sets: 0, costCents: 0 }, mine: { jobs: 0, sets: 0, costCents: 0 }, givenUnknownCostJobs: 0,
+    discountJobs: 0, discountCents: 0, unpriced: [], strings: [], waiting: [],
   }]));
   const stringRows = new Map<string, Map<string, EarningsStringMonth>>(window.map((m) => [m, new Map()]));
 
@@ -250,6 +294,17 @@ export function summarizeEarnings(input: {
         costPerSetCents: null, remainingSets: null, purchasedCostCents: 0, allTimeWorkCents: 0,
       });
     }
+    // Given away: its string is counted apart, and it is no row's work.
+    const given: NoCharge | null = noChargeOf(j);
+    if (given) {
+      const gm = month ? byMonth.get(month) : undefined;
+      if (!gm) continue;
+      const pile = gm[given];
+      pile.jobs += 1;
+      for (const p of parts) { pile.sets += p.sets; pile.costCents += p.costCents ?? 0; }
+      if (parts.some((p) => p.costCents === null)) gm.givenUnknownCostJobs += 1;
+      continue;
+    }
     const work = priced(j);
     // A hybrid's price is shared equally between its two strings.
     const shares = shareOut(work, parts.length);
@@ -258,7 +313,13 @@ export function summarizeEarnings(input: {
     const m = month ? byMonth.get(month) : undefined;
     if (!m) continue;
     m.jobs += 1;
-    if (work === 0) m.unpricedJobs += 1;
+    if (work === 0) {
+      m.unpricedJobs += 1;
+      // A deleted job's row has no member to write to: it is counted, not listed.
+      if (j.memberId) m.unpriced.push({ jobId: j.id, memberId: j.memberId, jobNo: j.jobNo, who: j.memberName, string: label, since: strungAt ?? j.createdAt ?? null });
+    }
+    const off = discountCents(j);
+    if (off > 0) { m.discountJobs += 1; m.discountCents += off; }
     if (parts.some((p) => p.costCents === null)) m.unknownCostJobs += 1;
     m.workCents += work;
     if (isPaid(j)) m.collectedCents += work;
@@ -284,6 +345,7 @@ export function summarizeEarnings(input: {
     const m = byMonth.get(month)!;
     m.strings = [...stringRows.get(month)!.values()];
     m.waiting.sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''));
+    m.unpriced.sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''));
     return m;
   });
   return { months, strings: [...strings.values()] };

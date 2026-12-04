@@ -8810,6 +8810,16 @@ button.setup-next-row { cursor: pointer; }
 }
 .earn-step button:active { background: var(--press-bg); }
 .earn-wait { display: flex; align-items: center; gap: var(--space-4); min-height: 48px; padding: 0 var(--space-1); }
+/* A not-priced job in Earnings, tapped to say what it was
+   (docs/plans/stringing-job-kinds.md). A row, not a card: the press is the
+   list-row flash. */
+.earn-sort {
+  display: flex; align-items: center; gap: var(--space-4); width: 100%;
+  min-height: 48px; padding: var(--space-1); border: 1px solid transparent;
+  border-radius: var(--radius-lg); background: transparent; color: var(--text-primary);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.earn-sort:active { background: var(--press-bg); }
 .shelf-row:disabled { opacity: 0.5; pointer-events: none; }
 .shelf-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-05); }
 .shelf-row-name { font-size: var(--fs-md); color: var(--text-primary); overflow-wrap: anywhere; }

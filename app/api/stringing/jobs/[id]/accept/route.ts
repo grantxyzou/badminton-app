@@ -25,6 +25,7 @@ import { isFlagOn } from '@/lib/flags';
 import { getClientIp, checkRateLimit } from '@/lib/rateLimit';
 import { toPlayerJob } from '../../route';
 import { mirrorStringingChanged } from '@/lib/ledgerMirror';
+import { withListPrice } from '@/lib/stringingListPrice';
 import type { StringingJob } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -99,6 +100,8 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
           return NextResponse.json({ error: 'job_paid' }, { status: 409 });
         }
         next.priceCents = pending.priceCents;
+        // An agreed price makes it a paid job, whatever it was marked before.
+        if (typeof pending.priceCents === 'number' && pending.priceCents > 0) delete next.noCharge;
       }
       // The field that has existed since Stage 1 with nothing ever writing it.
       next.acceptedAt = now;
@@ -112,7 +115,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
 
     // `replace`: a job the stringer deleted meanwhile must not be recreated by
     // the player's answer to a proposal that no longer exists.
-    const written = await scope.replace('stringingJobs', next, caller.memberId);
+    // The shelf's price beside the agreed one, when the price or the string moved.
+    const pricedAnew = next.priceCents !== job.priceCents || next.stringLabel !== job.stringLabel;
+    const toWrite = pricedAnew ? await withListPrice(scope.groupId, next) : next;
+    const written = await scope.replace('stringingJobs', toWrite, caller.memberId);
     if (!written) {
       // Gone, or changed under this answer (the stringer edited the proposal
       // meanwhile): the player answers again against what it became.

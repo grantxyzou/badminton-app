@@ -140,6 +140,8 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
   // Once the stringer types a price, a string picked afterwards never
   // overwrites it.
   const [priceTouched, setPriceTouched] = useState(false);
+  // Paid, given away, or the stringer's own racket (docs/plans/stringing-job-kinds.md).
+  const [kind, setKind] = useState<'paid' | 'free' | 'mine'>('paid');
   /* Each shelf string's restring price, and a restring with the player's own
      string (docs/plans/bench-redesign.md, PR 2), for prefilling. null = not
      loaded or unreachable; nothing prefills and the field is typed, which is
@@ -260,7 +262,7 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
     !picked && !walkUp ? 'who'
       : !racketLabel.trim() ? 'racket'
       : !stringLabel.trim() ? 'string'
-      : priceCents === undefined ? 'price'
+      : kind === 'paid' && priceCents === undefined ? 'price'
       : null;
   const canSave = !busy && online && missing === null;
   const whoRef = useRef<HTMLDivElement>(null);
@@ -300,7 +302,7 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
           ...(ownString ? { ownString: true } : {}),
           tensionMains: mains,
           tensionCrosses: crosses,
-          priceCents: priceCents ?? null,
+          ...(kind === 'paid' ? { priceCents: priceCents ?? null } : { priceCents: null, noCharge: kind }),
           readyBy: readyBy.trim() || null,
         }),
       });
@@ -567,7 +569,24 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
               shelf price, or a restring with the player's own string. A null
               ("Ask") price CLEARS the field rather than writing 0: "I'll tell
               you later" is a real answer and free is not. */}
-          {(shelfLabel || ownCents !== null) && (
+          <div className="segment-control flex" role="radiogroup" aria-label={t('kind.label')}>
+            {(['paid', 'free', 'mine'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => setKind(k)}
+                className={`flex-1 flex items-center justify-center fs-sm rounded-full ${kind === k ? 'segment-tab-active' : 'segment-tab-inactive'}`}
+              >
+                {t(`kind.${k}`)}
+              </button>
+            ))}
+          </div>
+          {kind !== 'paid' && (
+            <p className="fs-sm" style={{ margin: 0, color: 'var(--text-muted)' }}>{t(`kind.${kind}Note`)}</p>
+          )}
+          {kind === 'paid' && (shelfLabel || ownCents !== null) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               <span className="section-label-muted">{t('rateCard')}</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
@@ -588,7 +607,7 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
               </div>
             </div>
           )}
-          <div ref={priceRef}>
+          <div ref={priceRef} hidden={kind !== 'paid'}>
           <MoneyInput
             value={priceDollars}
             onChange={(v) => {
@@ -599,7 +618,7 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
             ariaLabel={t('yourPrice')}
           />
           </div>
-          {priceCents === undefined && <p className="field-error" role="alert">{t('error.invalid_price')}</p>}
+          {kind === 'paid' && priceCents === undefined && <p className="field-error" role="alert">{t('error.invalid_price')}</p>}
           {/* A DATE, not free text. See lib/stringingDue.ts: the old free-text
               field could not be translated, could not be compared, and so
               nothing could ever be overdue — which is the entire reason a
@@ -621,7 +640,9 @@ export default function StringingIntake({ onBack, onCreated, crumb, recent = [] 
           >
             <span>{walkUp ? t('walkUp.howTheyPay') : t('theySee', { name: picked?.name ?? t('theyFallback') })}</span>
             {/* The data face for a figure only; "Not priced yet" is a sentence. */}
-            {walkUp ? (
+            {kind !== 'paid' ? (
+              <span style={{ fontWeight: 600 }}>{t(`kind.${kind}Price`)}</span>
+            ) : walkUp ? (
               /* A walk-up reads nothing in the app: they pay at the counter. */
               <span style={{ fontWeight: 600 }}>{t('walkUp.atPickup')}</span>
             ) : priceCents === undefined || priceCents === null ? (

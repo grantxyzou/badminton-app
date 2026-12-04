@@ -1244,6 +1244,24 @@ export interface StringingJob {
    *  (docs/plans/stringing-canvas-redesign.md, Grant 2026-10-28: "dont hide");
    *  a stringer who is not an admin never does (`toStringerJob`). */
   priceCents: number | null;
+  /**
+   * WHY THERE IS NO CHARGE, when that is a decision and not a gap
+   * (docs/plans/stringing-job-kinds.md; Grant, 2026-12-04: "Some are discounted
+   * some are offered free", "Some are for my own rackets"). `'free'` is a
+   * restring given away; `'mine'` is the stringer's own racket. Absent on a
+   * paid job and on every job from before, where no price still means "not
+   * priced yet". Read only through `noChargeOf` (`lib/stringingCharge.ts`):
+   * it means something only while the job carries no price. Additive.
+   */
+  noCharge?: 'free' | 'mine';
+  /**
+   * What the shelf charged for this string on the day the price was set, in
+   * cents, so a lower price reads as a discount GIVEN and a later change to
+   * the shelf's prices cannot move a month that is over. Written with the
+   * price by the server (`lib/stringingListPrice.ts`); absent when the shelf
+   * had no price for the string, and on every job from before. Additive.
+   */
+  listCents?: number;
   /** ISO date the racket is promised back. */
   readyBy: string | null;
   /** Set when the player accepts the quote. */
@@ -1473,6 +1491,8 @@ export interface PlayerStringingJob {
    *  replaced a $4 band ("$28–32") on 2026-10-28 — a player was shown a range
    *  for a figure the stringer had already written down. */
   quote: number | null;
+  /** The stringer decided there is no charge (docs/plans/stringing-job-kinds.md). */
+  free?: true;
   /** The exact amount owed, in dollars, once the job is billable — finished,
    *  priced and unpaid. Null at every other point. See lib/stringingBilling.ts. */
   amountDue: number | null;

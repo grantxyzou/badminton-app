@@ -20,6 +20,7 @@ import { isFlagOn } from '@/lib/flags';
 import { formatReadyBy } from '@/lib/stringingDue';
 import { STRINGING_FLOW, PROPOSAL_REASON_MAX, formatPriceExact, playerStageFor, isWalkUpJob } from '@/lib/stringing';
 import type { StringingStatus } from '@/lib/stringing';
+import { noChargeOf } from '@/lib/stringingCharge';
 import type { StringingJob } from '@/lib/types';
 import { STAGE_TRACK, stageLook } from '@/lib/stringingStatusTone';
 
@@ -288,6 +289,7 @@ export default function StringingJobDetail({ job, onBack, onChanged, crumb, hole
         </button>
       )
       : null;
+  const noCharge = noChargeOf(local);
   const specRows: [string, ReactNode][] = [
     [t('spec.racket'), local.racketLabel],
     ...(holesCell !== null ? [[t('spec.holes'), holesCell] as [string, ReactNode]] : []),
@@ -579,7 +581,7 @@ export default function StringingJobDetail({ job, onBack, onChanged, crumb, hole
                 textDecoration: priceDrafted ? 'line-through' : undefined,
               }}
             >
-              {formatPriceExact(local.priceCents) ?? t('unpriced')}
+              {formatPriceExact(local.priceCents) ?? (noCharge ? t(`kind.${noCharge}Price`) : t('unpriced'))}
             </span>
             {priceDrafted && (
               <>
@@ -594,6 +596,28 @@ export default function StringingJobDetail({ job, onBack, onChanged, crumb, hole
                 </span>
               </>
             )}
+          </div>
+
+          {/* What kind of job it is for money (docs/plans/stringing-job-kinds.md):
+              paid, given away, or the stringer's own racket. A paid bill is
+              not made free underneath its payment, so the choice locks then. */}
+          <div className="segment-control flex" role="radiogroup" aria-label={t('kind.label')}>
+            {(['paid', 'free', 'mine'] as const).map((k) => {
+              const on = k === (noCharge ?? 'paid');
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={busy || !online || local.paidAt !== null}
+                  onClick={() => { if (!on) void patch({ noCharge: k === 'paid' ? null : k }); }}
+                  className={`flex-1 flex items-center justify-center fs-sm rounded-full ${on ? 'segment-tab-active' : 'segment-tab-inactive'}`}
+                >
+                  {t(`kind.${k}`)}
+                </button>
+              );
+            })}
           </div>
 
           {local.paidAt && (

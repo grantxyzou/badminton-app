@@ -7,6 +7,7 @@ import type { CatalogItem, StringPurchase, StringingJob } from './types';
 import { isReelColourId, type ReelColourId } from './stringPalette';
 
 export * from './stringStockMath';
+import { noChargeOf } from './stringingCharge';
 import { MAX_UNITS, MAX_METRES_PER_UNIT, MAX_COST_CENTS, STRUNG_STATUSES, strungAtOf } from './stringStockMath';
 
 /**
@@ -176,6 +177,10 @@ export interface StringUse {
    * field skip the row instead of taking a set off the shelf for it.
    */
   ownString?: true;
+  /** The job was given away or was the stringer's own racket
+   *  (docs/plans/stringing-job-kinds.md), so its string still counts under
+   *  "given away" after it is deleted. Additive. */
+  noCharge?: 'free' | 'mine';
 }
 
 /** A job's string has gone in, and it was the club's: deleting it must leave
@@ -196,7 +201,7 @@ export function leavesAUse(job: Pick<StringingJob, 'status' | 'ownString' | 'pai
 
 export async function recordStringUse(
   scope: GroupScope,
-  job: Pick<StringingJob, 'id' | 'stringLabel' | 'stringColor' | 'history'> & Partial<Pick<StringingJob, 'priceCents' | 'paidAt' | 'createdAt' | 'ownString'>>,
+  job: Pick<StringingJob, 'id' | 'stringLabel' | 'stringColor' | 'history'> & Partial<Pick<StringingJob, 'priceCents' | 'paidAt' | 'createdAt' | 'ownString' | 'noCharge' | 'listCents'>>,
 ): Promise<void> {
   await ensureClubSettings();
   const strungAt = strungAtOf(job);
@@ -214,6 +219,7 @@ export async function recordStringUse(
       : {}),
     ...(job.createdAt ? { createdAt: job.createdAt } : {}),
     ...(own ? { ownString: true as const } : {}),
+    ...(noChargeOf({ priceCents: job.priceCents ?? null, noCharge: job.noCharge }) ? { noCharge: job.noCharge } : {}),
   };
   await scope.upsert('clubSettings', doc);
 }

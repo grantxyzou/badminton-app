@@ -132,7 +132,7 @@ export default function RacketProgressCard({
                 <Money value={job.quote} />
               </span>
             ) : (
-              <span className="fs-sm" style={{ color: 'var(--text-muted)' }}>{t('notPriced')}</span>
+              <span className="fs-sm" style={{ color: 'var(--text-muted)' }}>{job.free ? t('free') : t('notPriced')}</span>
             )
           )}
         </div>
