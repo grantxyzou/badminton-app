@@ -143,7 +143,9 @@ export default function LogoPage() {
         <p style={{ margin: '0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
           The design bundle also includes production-ready SVGs at{' '}
           <code className="bpm-mono">public/brand/bpm-logo.svg</code> and{' '}
-          <code className="bpm-mono">public/brand/shuttlecock.svg</code>. Reach for these over redrawing.
+          <code className="bpm-mono">public/brand/shuttlecock.svg</code>, kept as reference. The brand icon is the bird
+          alone, the app icon&apos;s shuttle (<code className="bpm-mono">public/brand/launch/shuttle.webp</code>), drawn
+          at icon size by <code className="bpm-mono">ShuttleIcon</code>.
         </p>
         <div style={{ display: 'flex', gap: 'var(--space-8)', alignItems: 'center', marginTop: 'var(--space-3)' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

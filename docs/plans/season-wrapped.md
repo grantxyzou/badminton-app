@@ -35,7 +35,7 @@ No member has asked for this. It is Grant's idea.
 - **2026-12-03 — Healthy competition is in.** Club awards and rankings use the consent Stats already asks for (`ClubConsentSheet`, `lib/useStatsPrivacy.ts`, `isComparisonRevealed()` in `lib/statsPrivacy.ts`): a member who revealed club comparison is ranked and can be named; a member who kept it private gets their own story with no rankings. No new setting.
 - **2026-12-03 — Only the top is shown, and everyone gets an award.** A placing appears only when it flatters ("top 10% for hours on court"); below that, the screen shows a personal best instead. A member who tops nothing club-wide gets an award against their own year (e.g. "most improved since June").
 
-- **2026-12-04 — The icon is the bird.** Grant, on the design canvas: *"Just the bird is fine. Document that whenever we need an icon."* Every Wrapped screen's brand row and the score sheet's seal use `public/brand/launch/shuttle.png` alone. The rule for the whole app is in `.claude/rules/design-system.md`.
+- **2026-12-04 — The icon is the bird.** Grant, on the design canvas: *"Just the bird is fine. Document that whenever we need an icon."* Every Wrapped screen's brand row and the score sheet's seal use `public/brand/launch/shuttle.png` alone. The rule for the whole app is in `.claude/rules/design-system.md`, and `ShuttleIcon` now draws the bird too (Grant: *"switch to the bird"*).
 - **2026-12-04 — Sessions are counted in enamel shuttle pins.** One gold-rimmed enamel pin of the bird per Thursday played, pressed into court-green felt on the closing score sheet. Grant: *"These pins are amazing."*
 
 ## Shape (proposed, not built)
