@@ -104,7 +104,7 @@ export async function GET(req: NextRequest) {
 /**
  * A datetime the session may store: parseable AND carrying a timezone
  * offset (`Z` or `±HH:MM`). The coding convention is "never store a plain
- * `YYYY-MM-DDThh:mm:00`" and every client goes through `withLocalTz` — but
+ * `YYYY-MM-DDThh:mm:00`" and every client goes through `withClubTz` — but
  * this was the one place that would have accepted one anyway, and an
  * offset-less string means a different instant on the server than on the
  * phone that wrote it. Anything else resolves to '' — the caller decides what
@@ -124,7 +124,7 @@ type DatetimeField = 'datetime' | 'endDatetime' | 'deadline';
  *
  * - `null` or `''` CLEARS `endDatetime` / `deadline` (stored as '', the value
  *   every existing doc holds for "none"). `''` is what the real client sends:
- *   `SetupPage` builds each value with `withLocalTz(date, time)`, which is ''
+ *   `SetupPage` builds each value with `withClubTz(date, time)`, which is ''
  *   when either input is empty, so "no deadline" arrives as an empty string.
  * - A non-empty value that `toValidIso` refuses — unparseable, truncated, or
  *   carrying no offset — answers 400 `invalid_datetime` naming the field, and
