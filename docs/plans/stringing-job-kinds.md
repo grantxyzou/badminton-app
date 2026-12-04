@@ -39,6 +39,14 @@ Grant, 2026-12-04, on the canvas's six questions: "Go with your picks".
 - **A deleted no-charge job keeps its string under given away**: its `stringUse` row keeps the mark, and `deletedPaidJobs` folds it back in beside the paid ones.
 - **Negative money reads "−$82.20"** on the Earnings page; `fmtMoney` gave "$-82.20".
 
+- **From the security review of this change** (the `security-reviewer` agent, 2026-12-04; no leak and no new hole, two broken flows and four smaller points, all fixed here):
+  - **A job that owes nothing is never chased.** A job made free after its invoice went out kept the invoice, and the day-3 and day-7 reminders looked only at "has an invoice, unpaid": the player would have been emailed "Reminder: $0.00 for your restring". `openInvoice` (`lib/stringingInvoiceRemind.ts`) now needs a price, which also covers a price cleared by hand.
+  - **Every job the sort list shows can be sorted.** A job ticked paid with no price holds no payment in the ledger, so marking it free is allowed and takes the tick with it, and its first price is not a re-price: the mirror is shown it as unpaid until then, so the charge and the payment are both written. A job stored at `$0` (the only way to say "free" before) takes "Paid $X" without an ask, because the same move marks it paid and nobody is left owing.
+  - **"Free" is something the player was told.** A new price on a free job answers `confirm_required` like a changed price, unless the same body marks it paid.
+  - **One line clears the mark for every price writer** in the PATCH (a walk-up's applied proposal skipped it).
+  - **A deleted job keeps what Earnings read from it**: the `stringUse` row keeps `listCents` (the discount) and is written for a no-charge job with the player's own string (`leavesAUse`), which takes no set.
+  - **A free job reads "Free"** in a walk-up's emails and on the receipt, where it read "Ask".
+
 ## Shape
 
 | Piece | File |

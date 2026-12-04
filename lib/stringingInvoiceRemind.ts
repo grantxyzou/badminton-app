@@ -16,6 +16,7 @@
  * stamps (`withInvoiceSent`), so the clocks count from the latest send.
  * Never throws past a single job.
  */
+import { hasPrice } from './stringingCharge';
 import { groupScope } from './groupScope';
 import { rosterMembers } from './roster';
 import { sendPushToMembers } from './push';
@@ -49,7 +50,10 @@ export function senderReminderDue(job: Pick<StringingJob, 'invoice'>, now: numbe
   return d !== null && d >= INVOICE_REMIND_SENDER_DAYS && !job.invoice?.senderRemindedAt;
 }
 
-const openInvoice = (j: StringingJob) => !!j.invoice && !j.paidAt && !j.cancelledAt;
+// An invoice is open while its job still carries a price nobody has paid. A
+// job made free, or un-priced, after its invoice went out owes nothing, and
+// is never chased ("Reminder: $0.00 for your restring").
+const openInvoice = (j: StringingJob) => !!j.invoice && !j.paidAt && !j.cancelledAt && hasPrice(j);
 
 type Roster = Awaited<ReturnType<typeof rosterMembers>>;
 

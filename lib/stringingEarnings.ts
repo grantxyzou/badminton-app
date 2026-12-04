@@ -223,6 +223,7 @@ export function deletedPaidJobs(uses: readonly StringUse[], live: ReadonlySet<st
       createdAt: u.createdAt ?? u.strungAt ?? u.deletedAt,
       ...(u.ownString ? { ownString: true as const } : {}),
       ...(given ? { noCharge: u.noCharge } : {}),
+      ...(paid && typeof u.listCents === 'number' ? { listCents: u.listCents } : {}),
       history: u.strungAt ? [{ status: 'strung', at: u.strungAt }] : [],
     }];
   });

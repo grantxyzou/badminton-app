@@ -14,7 +14,8 @@ export type NoCharge = NonNullable<StringingJob['noCharge']>;
 
 export const isNoCharge = (v: unknown): v is NoCharge => v === 'free' || v === 'mine';
 
-const hasPrice = (job: Pick<StringingJob, 'priceCents'>): boolean => typeof job.priceCents === 'number' && job.priceCents > 0;
+/** The job carries a real price: a number above zero. `$0` and no price are the same thing, as everywhere money is read. */
+export const hasPrice = (job: Pick<StringingJob, 'priceCents'>): boolean => typeof job.priceCents === 'number' && job.priceCents > 0;
 
 /**
  * Why the job carries no charge, or `null` for a paid job and for one nobody

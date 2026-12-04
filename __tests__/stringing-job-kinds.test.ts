@@ -171,6 +171,79 @@ describe('PATCH /api/stringing/jobs/[id]', () => {
   });
 });
 
+describe('the security review of this change (2026-12-04)', () => {
+  it('a job made free after its invoice went out is never chased', async () => {
+    const { runInvoiceReminders } = await import('@/lib/stringingInvoiceRemind');
+    const sent = new Date(Date.now() - 4 * 86_400_000).toISOString();
+    seedJob({ status: 'ready', priceCents: 3000, billOn: 'invoice', invoice: { no: 'INV-0001', amountCents: 3000, sentAt: sent, lastSentAt: sent, sentBy: 'x' } as never });
+    // The control: the same invoice on a job that still owes IS chased.
+    seedJob({ id: 'job-owes', jobNo: 'J-0002', status: 'ready', priceCents: 3000, billOn: 'invoice', invoice: { no: 'INV-0002', amountCents: 3000, sentAt: sent, lastSentAt: sent, sentBy: 'x' } as never });
+    expect((await bench({ noCharge: 'free' })).status).toBe(200);
+    await runInvoiceReminders('bpm', Date.now());
+    expect(job('job-owes').invoice).toHaveProperty('playerRemindedAt');
+    expect(job().invoice).not.toHaveProperty('playerRemindedAt');
+  });
+
+  it('a job ticked paid with no price can still be sorted free, and the tick goes with it', async () => {
+    seedJob({ paidAt: at, paidVia: 'manual' });
+    expect((await bench({ noCharge: 'mine' })).status).toBe(200);
+    expect(job()).toMatchObject({ noCharge: 'mine', priceCents: null, paidAt: null });
+    expect(ledger()).toEqual([]);
+  });
+
+  it('a job ticked paid with no price takes its first price, and the ledger gets the charge and the payment', async () => {
+    seedJob({ paidAt: at, paidVia: 'manual' });
+    expect((await bench({ priceCents: 1200, paid: true })).status).toBe(200);
+    expect(job()).toMatchObject({ priceCents: 1200, paidAt: at });
+    expect(ledger().map((e) => e.kind).sort()).toEqual(['charge', 'payment']);
+    expect(ledger().reduce((n, e) => n + e.amountCents, 0)).toBe(0);
+  });
+
+  it('a job stored at $0 is sorted Paid in one move, with no ask', async () => {
+    seedJob({ priceCents: 0 });
+    expect((await bench({ priceCents: 1200, paid: true })).status).toBe(200);
+    expect(job()).toMatchObject({ priceCents: 1200, paidVia: 'manual' });
+  });
+
+  it('a new price on a job the player was told is free still needs their answer', async () => {
+    seedJob({ status: 'ready', noCharge: 'free' });
+    const res = await bench({ priceCents: 3000 });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe('confirm_required');
+    expect(job()).toMatchObject({ noCharge: 'free', priceCents: null });
+  });
+
+  it('a walk-up’s applied price takes the mark off', async () => {
+    seedDoc('stringingJobs', {
+      id: 'job-w', groupId: 'bpm', memberId: '~walkup:0123456789abcdef', walkUp: true, memberName: 'Tai', jobNo: 'J-0002', racketLabel: 'Astrox', stringLabel: 'BG80',
+      status: 'received', priceCents: null, noCharge: 'free', paidAt: null, tensionMains: 24, tensionCrosses: 26, createdAt: at, updatedAt: at,
+      stringerId: null, stringerName: null, archivedAt: null, pendingEdit: null, acceptedAt: null, sessionId: null, history: [],
+    });
+    const res = await patchJob(
+      makeAdminRequest('PATCH', `${BASE}/stringing/jobs/job-w`, { memberId: '~walkup:0123456789abcdef', propose: { priceCents: 3000, stringLabel: 'BG80', tensionMains: 24, tensionCrosses: 26, reason: 'agreed at the counter' } }),
+      { params: Promise.resolve({ id: 'job-w' }) } as never,
+    );
+    expect(res.status).toBe(200);
+    expect(job('job-w')).toMatchObject({ priceCents: 3000 });
+    expect(job('job-w')).not.toHaveProperty('noCharge');
+  });
+
+  it('a deleted discounted job keeps its discount, and a deleted free own-string job stays given away', async () => {
+    const months = async () => (await (await earningsGET(makeAdminRequest('GET', `${BASE}/stringing/earnings`))).json()).months as Array<{ discountCents: number; free: { jobs: number; sets: number } }>;
+    seedJob({ archivedAt: at, priceCents: 1200, listCents: 2000, paidAt: at, paidVia: 'manual' });
+    seedJob({ id: 'job-2', jobNo: 'J-0002', archivedAt: at, ownString: true, noCharge: 'free' });
+    for (const id of ['job-1', 'job-2']) {
+      const res = await deleteJob(makeAdminRequest('DELETE', `${BASE}/stringing/jobs/${id}`, { memberId: lin.id, confirm: true }), { params: Promise.resolve({ id }) });
+      expect(res.status).toBe(200);
+    }
+    const ms = await months();
+    expect(ms.reduce((n, m) => n + m.discountCents, 0)).toBe(800);
+    expect(ms.reduce((n, m) => n + m.free.jobs, 0)).toBe(1);
+    // The player's own string: given away, and no set off the shelf.
+    expect(ms.reduce((n, m) => n + m.free.sets, 0)).toBe(0);
+  });
+});
+
 describe('Earnings, end to end', () => {
   const months = async () => (await (await earningsGET(makeAdminRequest('GET', `${BASE}/stringing/earnings`))).json()).months as Array<Record<string, never>>;
   const sum = (ms: Array<Record<string, never>>, f: (m: Record<string, never>) => number) => ms.reduce((n, m) => n + f(m), 0);
