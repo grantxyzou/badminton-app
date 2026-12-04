@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // @vitest-environment-options { "url": "http://localhost:3000/bpm" }
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import RequestStringingSheet from '../../components/stringing/RequestStringingSheet';
 import type { UseGear } from '@/components/stats/useGear';
@@ -485,13 +485,14 @@ describe('the string list as a shelf', () => {
     expect(out.getAttribute('aria-checked')).toBe('false');
   });
 
-  it('asks which colour, first one by default, and sends it apart from the label', async () => {
+  it('asks which colour with "Any" first, and sends the one picked apart from the label', async () => {
     const fetchMock = mockApi(['BG65'], SHELF, [BG65]);
     wrap();
     await fillRacket();
     fireEvent.click(await screen.findByRole('radio', { name: /BG65/ }));
     const colours = await screen.findByRole('radiogroup', { name: 'Available colours' });
-    expect(colours.querySelector('[aria-checked="true"]')?.textContent).toBe('White');
+    // "Any" until they say: the stringer picks (docs/plans/stringing-string-pickers.md).
+    expect(colours.querySelector('[aria-checked="true"]')?.textContent).toBe('Any');
     fireEvent.click(screen.getByRole('radio', { name: 'Yellow' }));
     toTension();
     expect(screen.getByText('BG65 · Yellow · 26 lb')).toBeDefined();
@@ -504,7 +505,7 @@ describe('the string list as a shelf', () => {
   /* docs/plans/string-stock-by-colour.md — Grant, 2026-11-11: "this need to
      match and be dynamic to the strings inventory and string type". */
   const coloursOffered = async () =>
-    Array.from((await screen.findByRole('radiogroup', { name: 'Available colours' })).querySelectorAll('[role="radio"]')).map((r) => r.textContent);
+    Array.from((await screen.findByRole('radiogroup', { name: 'Available colours' })).querySelectorAll('[role="radio"]')).map((r) => r.textContent).filter((c) => c !== 'Any');
 
   it('offers the stringer’s reel colours, not the maker’s, when he has set them', async () => {
     mockApi(['BG65'], { ...SHELF, colours: { BG65: ['white', 'navy'] } }, [BG65]);
@@ -532,13 +533,15 @@ describe('the string list as a shelf', () => {
     expect(sentBody(fetchMock)).toMatchObject({ stringLabel: 'BG65', stringColor: 'Red' });
   });
 
-  it('hides a colour the tagged purchases say is gone, and asks nothing when one is left', async () => {
+  it('hides a colour the tagged purchases say is gone, and shows the one left with nothing to choose', async () => {
     const fetchMock = mockApi(['BG65'], { ...SHELF, colourStock: { BG65: { inStock: ['white'], mixed: false } } }, [BG65]);
     wrap();
     await fillRacket();
     fireEvent.click(await screen.findByRole('radio', { name: /BG65/ }));
     // Yellow and Red are the maker's; nothing tagged says the club has them.
-    expect(screen.queryByRole('radiogroup', { name: 'Available colours' })).toBeNull();
+    // One colour is shown, chosen, with no "Any": there is nothing to pick.
+    const row = await screen.findByRole('radiogroup', { name: 'Available colours' });
+    expect(Array.from(row.querySelectorAll('[role="radio"]')).map((r) => [r.textContent, r.getAttribute('aria-checked')])).toEqual([['White', 'true']]);
     toTension();
     expect(screen.getByText('BG65 · White · 26 lb')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Send the request' }));
@@ -600,12 +603,48 @@ describe('the string list as a shelf', () => {
     wrap();
     await fillRacket();
     fireEvent.click(await screen.findByRole('radio', { name: /Aerobite/ }));
-    // One colour: nothing asked, and the set is sent by its English name.
-    expect(screen.queryByRole('radiogroup', { name: 'Available colours' })).toBeNull();
+    // One colour: shown, nothing to pick, and the set is sent by its English name.
+    const row = await screen.findByRole('radiogroup', { name: 'Available colours' });
+    expect(Array.from(row.querySelectorAll('[role="radio"]')).map((r) => r.getAttribute('aria-checked'))).toEqual(['true']);
     toTension();
     fireEvent.click(screen.getByRole('button', { name: 'Send the request' }));
     await waitFor(() => expect(sentBody(fetchMock)).not.toBeNull());
     expect(sentBody(fetchMock)).toMatchObject({ stringColor: 'Red / White' });
+  });
+
+  it('a hybrid: a second shelf string for the crosses, sent as "mains / crosses" with a colour per side', async () => {
+    const BG80 = { id: 'string-yx-bg80', category: 'string', brand: 'Yonex', model: 'BG80', attributes: { colors: 'White; Yellow' } };
+    const fetchMock = mockApi(['BG65', 'BG80'], { ...SHELF, links: { ...SHELF.links, BG80: BG80.id }, prices: { BG65: 2800, BG80: 3200 } }, [BG65, BG80]);
+    wrap();
+    await fillRacket();
+    fireEvent.click(await screen.findByRole('radio', { name: /BG65/ }));
+    // Off until asked for: one string is the usual job.
+    expect(screen.queryByLabelText('Crosses string')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Different string on the crosses'));
+    const crosses = screen.getByLabelText('Crosses string') as HTMLSelectElement;
+    // The mains' own string is not offered for the crosses.
+    expect(Array.from(crosses.options).map((o) => o.value)).toEqual(['', 'BG80']);
+    fireEvent.change(crosses, { target: { value: 'BG80' } });
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Mains colour' })).getByRole('radio', { name: 'Yellow' }));
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Crosses colour' })).getByRole('radio', { name: 'White' }));
+    toTension();
+    // The dearer of the two strings' prices.
+    expect(screen.getByText('$32')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Send the request' }));
+    await waitFor(() => expect(sentBody(fetchMock)).not.toBeNull());
+    expect(sentBody(fetchMock)).toMatchObject({ stringLabel: 'BG65 / BG80', stringColor: 'Yellow / White' });
+  });
+
+  it('a hybrid with no crosses picked is still one string', async () => {
+    const fetchMock = mockApi(['BG65', 'BG80'], SHELF, [BG65]);
+    wrap();
+    await fillRacket();
+    fireEvent.click(await screen.findByRole('radio', { name: /BG65/ }));
+    fireEvent.click(screen.getByLabelText('Different string on the crosses'));
+    toTension();
+    fireEvent.click(screen.getByRole('button', { name: 'Send the request' }));
+    await waitFor(() => expect(sentBody(fetchMock)).not.toBeNull());
+    expect(sentBody(fetchMock)).toMatchObject({ stringLabel: 'BG65' });
   });
 
   it('builds a set\'s name from the translated parts, and shows a club colour as typed', async () => {

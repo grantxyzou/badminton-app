@@ -789,7 +789,7 @@ export default function StringingPage({ onBack, crumb, embedded = false, onTakeo
       <div className={pageClass}>
         <AdminBackHeader onBack={back} title={t('earnings.title')} crumb={t('jobsTitle')} />
         <div className="flex flex-col gap-4 pb-6">
-          <StringingEarningsPage data={earnings} error={earningsError} onRetry={() => void loadEarnings()} pick={earningsPick} onPick={setEarningsPick} />
+          <StringingEarningsPage data={earnings} error={earningsError} onRetry={() => void loadEarnings()} onChanged={() => void load()} pick={earningsPick} onPick={setEarningsPick} />
         </div>
       </div>
   );

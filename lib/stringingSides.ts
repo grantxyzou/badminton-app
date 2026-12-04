@@ -82,3 +82,27 @@ export function jobSides(
     customStrings: hybrid,
   };
 }
+
+/**
+ * A job's ONE stored label from its two strings
+ * (docs/plans/stringing-string-pickers.md): "<mains> / <crosses>" for a
+ * hybrid, the one name when the crosses are the same string or not said. The
+ * inverse of `splitSides`, so a hybrid picked from two lists is stored in the
+ * form the shelf and Earnings already read.
+ */
+export function sidesLabel(mains: string, crosses: string | null | undefined): string {
+  const m = mains.trim();
+  const c = (crosses ?? '').trim();
+  return m && c && c.toLowerCase() !== m.toLowerCase() ? `${m}${HYBRID}${c}` : m;
+}
+
+/**
+ * A job's ONE stored colour from its two sides' (English names, `''` for not
+ * said): "<mains> / <crosses>" when both are said and differ, which
+ * `colourIdOf` reads as a two-colour set; otherwise whichever is said.
+ */
+export function sidesColour(mains: string, crosses: string | null | undefined): string {
+  const m = mains.trim();
+  const c = (crosses ?? '').trim();
+  return m && c && c.toLowerCase() !== m.toLowerCase() ? `${m}${HYBRID}${c}` : m || c;
+}

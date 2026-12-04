@@ -16,6 +16,7 @@ import { APP_NAME } from '@/lib/brand';
 import { invoiceNoOf } from '@/lib/stringingInvoiceView';
 import { isWalkUpJob } from '@/lib/stringing';
 import { jobSides } from '@/lib/stringingSides';
+import { noChargeOf } from '@/lib/stringingCharge';
 import { stringTags, swatchHex } from '@/lib/emailLayout';
 import { racketShareSrc } from '@/lib/racketLook';
 import { assetsCrossOrigin } from '@/lib/assetUrl';
@@ -83,7 +84,7 @@ export function buildStringingReceipt(
     },
     facts,
     totalLabel: t('walkUp.receipt.total'),
-    total: typeof job.priceCents === 'number' ? fmtMoney(job.priceCents / 100) : t('walkUp.receipt.ask'),
+    total: noChargeOf(job) ? t('kind.freePrice') : typeof job.priceCents === 'number' ? fmtMoney(job.priceCents / 100) : t('walkUp.receipt.ask'),
     note: job.paidAt
       ? t('walkUp.receipt.paid')
       : asInvoice

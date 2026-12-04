@@ -106,6 +106,17 @@ export interface StringEarningsReportRow {
   unknownCostJobs: number;
   /** Payments still waiting (owed or not invoiced). */
   waitingJobs: number;
+  /** Given away, apart from the work above (docs/plans/stringing-job-kinds.md):
+   *  free restrings and the stringer's own rackets, with the string they took. */
+  freeJobs: number;
+  freeStringCostCents: number;
+  mineJobs: number;
+  mineStringCostCents: number;
+  /** Paid jobs under the shelf's price of their day, and by how much. */
+  discountJobs: number;
+  discountCents: number;
+  /** Everything counted: work done minus ALL string that left the shelf. */
+  overallCents: number;
 }
 
 export interface StringEarningsReportString {
@@ -137,6 +148,13 @@ const rowOf = (m: EarningsMonth): StringEarningsReportRow => ({
   unpricedJobs: m.unpricedJobs,
   unknownCostJobs: m.unknownCostJobs,
   waitingJobs: m.waiting.length,
+  freeJobs: m.free.jobs,
+  freeStringCostCents: m.free.costCents,
+  mineJobs: m.mine.jobs,
+  mineStringCostCents: m.mine.costCents,
+  discountJobs: m.discountJobs,
+  discountCents: m.discountCents,
+  overallCents: m.workCents - m.stringCostCents - m.free.costCents - m.mine.costCents,
 });
 
 /** Pure: the page's months, stripped to numbers and shelf labels. */
@@ -167,9 +185,17 @@ export function buildStringEarningsReport(earnings: EarningsSummary): StringEarn
     unpricedJobs: t.unpricedJobs + m.unpricedJobs,
     unknownCostJobs: t.unknownCostJobs + m.unknownCostJobs,
     waitingJobs: t.waitingJobs + m.waitingJobs,
+    freeJobs: t.freeJobs + m.freeJobs,
+    freeStringCostCents: t.freeStringCostCents + m.freeStringCostCents,
+    mineJobs: t.mineJobs + m.mineJobs,
+    mineStringCostCents: t.mineStringCostCents + m.mineStringCostCents,
+    discountJobs: t.discountJobs + m.discountJobs,
+    discountCents: t.discountCents + m.discountCents,
+    overallCents: t.overallCents + m.overallCents,
   }), {
     jobs: 0, workCents: 0, collectedCents: 0, owedCents: 0, notInvoicedCents: 0, stringCostCents: 0,
     afterStringCostCents: 0, sets: 0, unpricedJobs: 0, unknownCostJobs: 0, waitingJobs: 0,
+    freeJobs: 0, freeStringCostCents: 0, mineJobs: 0, mineStringCostCents: 0, discountJobs: 0, discountCents: 0, overallCents: 0,
   });
   return { months, totals };
 }

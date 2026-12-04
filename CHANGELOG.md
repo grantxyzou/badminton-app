@@ -8,6 +8,20 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 ---
 
+## Stringing: pick the mains and crosses, and the colour (2026-12-04)
+
+- **A hybrid is picked, not typed.** A "Different string on the crosses" switch gives a second string, on your new-job form and on the player's request. The price starts at the dearer of the two strings.
+- **You can say the colour.** The new-job form has a colour row, and a job's page lets you set or change it afterwards. A hybrid has one row per side.
+- **Players see a colour choice whenever the string has one**, with "Any" first when there is more than one. Before, the first colour was chosen for them.
+
+## Stringing: free jobs and your own rackets (2026-12-04)
+
+- **A job can be Paid, Free or My racket.** One tap on the new-job form and on the job page. A free job owes nothing and the player's card says "Free"; a job that has been paid cannot be made free.
+- **Earnings leads with what paid work made.** Free restrings and your own rackets are no longer counted as "not priced" work. A new "Given away" card lists the string they used, the discounts you gave, and the overall figure with everything counted.
+- **Discounts are measured.** When a job's price is under the shelf price for that string on that day, Earnings shows how much was taken off.
+- **Old jobs with no price can be sorted from Earnings.** Each one is listed under "Not priced": tap it and say Free, My racket, or Paid with the amount.
+- **A loss reads "−$82.20"**, not "$-82.20".
+
 ## Stringing earnings: hybrids, deleted paid jobs, and totals in the report (2026-11-27)
 
 - **A hybrid now takes string off both strings and costs what it used.** Before, a job written "BG80 / BG66" matched nothing on the shelf: no string came off and its string cost was $0. Each side now takes half a set when you buy that string by the reel, and a whole packet when you only buy it in packets, at the price on the day it was strung. The stock count, the usage rate and Earnings all take the same amounts.

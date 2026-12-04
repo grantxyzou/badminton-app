@@ -42,6 +42,8 @@ import {
   WALK_UP_CONTACT_MAX,
 } from '@/lib/stringing';
 import { isBillable, newJobBilling } from '@/lib/stringingBilling';
+import { isNoCharge, noChargeOf } from '@/lib/stringingCharge';
+import { withListPrice } from '@/lib/stringingListPrice';
 import { invoiceRefusal, invoiceView } from '@/lib/stringingInvoiceView';
 import { emailWalkUp } from '@/lib/stringingWalkUpEmail';
 import type { StringingJob, PlayerStringingJob, StringerJob, StringerPendingEdit } from '@/lib/types';
@@ -53,6 +55,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const READS_PER_HOUR = 120;
 const WRITES_PER_HOUR = 60;
 const MAX_LABEL = 80;
+/** A colour's name, as the requests route allows it. */
+const MAX_COLOUR = 64;
 /** `readyBy` is a DATE. It shipped as free text, which could not be translated,
  *  could not be compared, and so made "overdue" impossible — see
  *  lib/stringingDue.ts. Validated here rather than only in the form, because
@@ -193,6 +197,9 @@ export function toPlayerJob(job: StringingJob): PlayerStringingJob {
     // The quote, exact (docs/plans/stringing-canvas-redesign.md). Null for an
     // unpriced job, which the card says as "Not priced yet", never as free.
     quote: typeof job.priceCents === 'number' ? job.priceCents / 100 : null,
+    // No charge, as a decision (a free restring, or the stringer's own
+    // racket): the card says "Free", not "Not priced yet".
+    ...(noChargeOf(job) ? { free: true as const } : {}),
     /**
      * The EXACT amount, but only once the job is billable.
      *
@@ -432,6 +439,25 @@ export async function POST(req: NextRequest) {
   if (priceCents === undefined) {
     return NextResponse.json({ error: 'invalid_price' }, { status: 400 });
   }
+  // The colour of the string (docs/plans/stringing-string-pickers.md), as the
+  // player's request already carries it: the palette's English name, or
+  // "<mains> / <crosses>" for two. Optional; too long is refused, not cut.
+  let stringColor: string | undefined;
+  if (body.stringColor !== undefined && body.stringColor !== null) {
+    if (typeof body.stringColor !== 'string' || body.stringColor.trim().length > MAX_COLOUR) {
+      return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+    }
+    stringColor = body.stringColor.trim() || undefined;
+  }
+  // No charge, as a decision (docs/plans/stringing-job-kinds.md): it cannot
+  // ride with a price.
+  if (body.noCharge !== undefined && body.noCharge !== null && !isNoCharge(body.noCharge)) {
+    return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  }
+  const noCharge = isNoCharge(body.noCharge) ? body.noCharge : null;
+  if (noCharge && priceCents !== null && priceCents > 0) {
+    return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  }
   const readyBy = isoDateOrNull(body.readyBy);
   if (readyBy === undefined) {
     return NextResponse.json({ error: 'invalid_date' }, { status: 400 });
@@ -460,7 +486,7 @@ export async function POST(req: NextRequest) {
     // Per group: each club's tags count from J-0001.
     const sequence = await nextJobSequence(scope);
 
-    const job: StringingJob = {
+    const drafted: StringingJob = {
       id: `job-${randomBytes(8).toString('hex')}`,
       memberId,
       jobNo: formatJobNo(sequence),
@@ -476,10 +502,13 @@ export async function POST(req: NextRequest) {
       // `true` or absent, never `false`, so an older job and a new club-string
       // job read the same.
       ...(body.ownString === true ? { ownString: true } : {}),
+      // The player's own string names no shelf colour.
+      ...(stringColor && body.ownString !== true ? { stringColor } : {}),
       tensionMains: body.tensionMains,
       tensionCrosses: body.tensionCrosses,
       method: trimmed(body.method, 120) ?? 'Zach · 2 strings, 4 knots',
-      priceCents,
+      priceCents: noCharge ? null : priceCents,
+      ...(noCharge ? { noCharge } : {}),
       readyBy,
       acceptedAt: null,
       paidAt: null,
@@ -491,6 +520,8 @@ export async function POST(req: NextRequest) {
       ...(walkUpContact ? { walkUpContact } : {}),
       ...newJobBilling(),
     };
+    // The shelf's price for this string today, beside the job's own.
+    const job = await withListPrice(scope.groupId, drafted);
 
     const created = await scope.create('stringingJobs', job);
 

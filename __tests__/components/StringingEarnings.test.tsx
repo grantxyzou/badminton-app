@@ -16,7 +16,9 @@ afterEach(cleanup);
 
 const month = (m: string, o: Partial<EarningsMonth> = {}): EarningsMonth => ({
   month: m, jobs: 0, workCents: 0, collectedCents: 0, owedCents: 0, notInvoicedCents: 0,
-  stringCostCents: 0, sets: 0, unpricedJobs: 0, unknownCostJobs: 0, strings: [], waiting: [], ...o,
+  stringCostCents: 0, sets: 0, unpricedJobs: 0, unknownCostJobs: 0,
+  free: { jobs: 0, sets: 0, costCents: 0 }, mine: { jobs: 0, sets: 0, costCents: 0 }, givenUnknownCostJobs: 0,
+  discountJobs: 0, discountCents: 0, unpriced: [], strings: [], waiting: [], ...o,
 });
 
 const data: EarningsData = {
