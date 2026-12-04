@@ -96,6 +96,26 @@ describe('groups on', () => {
     expect((await post(organiser.id, 'bpm')).status).toBe(200);
   });
 
+  it('an organiser demoted after the cookie was made can no longer mint, and the status says so', async () => {
+    // The cookie is minted while they are an organiser, then the rank moves under it.
+    const cookie = asAdmin(organiser.id, 'clubx');
+    expect((await keyPOST(makeRequest('POST', `${BASE}/admin/reports/key`, undefined, cookie))).status).toBe(200);
+    const rows = (await import('./helpers')).getStore()['memberships'] as Array<{ id: string; role: string }>;
+    rows.find((m) => m.id === `clubx:${organiser.id}`)!.role = 'admin';
+    const res = await keyPOST(makeRequest('POST', `${BASE}/admin/reports/key`, undefined, cookie));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: 'organiser_only' });
+    expect(await (await keyGET(makeRequest('GET', `${BASE}/admin/reports/key`, undefined, cookie))).json()).toMatchObject({ canMint: false });
+  });
+
+  it('an organiser removed from the club after the cookie was made is refused outright', async () => {
+    const cookie = asAdmin(organiser.id, 'clubx');
+    const rows = (await import('./helpers')).getStore()['memberships'] as Array<{ id: string; status?: string }>;
+    rows.find((m) => m.id === `clubx:${organiser.id}`)!.status = 'removed';
+    expect((await keyPOST(makeRequest('POST', `${BASE}/admin/reports/key`, undefined, cookie))).status).toBe(401);
+    expect((await keyGET(makeRequest('GET', `${BASE}/admin/reports/key`, undefined, cookie))).status).toBe(401);
+  });
+
   it('the status needs a signed-in admin', async () => {
     expect((await keyGET(makeRequest('GET', `${BASE}/admin/reports/key`))).status).toBe(401);
   });
