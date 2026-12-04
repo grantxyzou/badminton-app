@@ -50,6 +50,24 @@ describe('<ReportsKeyCard />', () => {
     expect(posts).toHaveLength(0);
   });
 
+  it('tells an admin who is not an organiser, and offers no button', async () => {
+    status = { configured: true, keyCreatedAt: '2026-10-01T00:00:00.000Z', lastUsedAt: null, canMint: false };
+    mockFetch();
+    render(<ReportsKeyCard />);
+    expect(await screen.findByTestId('report-key-organiser-only')).toBeTruthy();
+    expect(screen.getByText('Only an organiser can create the report key.')).toBeTruthy();
+    // What the key's status says is still said; only the way to replace it is withheld.
+    expect(screen.getByText(/Not used yet/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Create/ })).toBeNull();
+  });
+
+  it('offers the button when the server does not say (an older answer)', async () => {
+    mockFetch();
+    render(<ReportsKeyCard />);
+    expect(await screen.findByRole('button', { name: 'Create key' })).toBeTruthy();
+    expect(screen.queryByTestId('report-key-organiser-only')).toBeNull();
+  });
+
   it('says a failed status load failed', async () => {
     statusOk = false;
     mockFetch();
