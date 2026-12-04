@@ -37,6 +37,7 @@ No member has asked for this. It is Grant's idea.
 
 - **2026-12-04 — It is called BPM Replay.** Grant picked "Replay" over "Wrapped" (Spotify's word) when asked for a badminton word for looking back; the options offered were Change Ends, Interval, Review, Rally and Let. The file keeps its slug.
 - **2026-12-04 — The icon is the bird.** Grant, on the design canvas: *"Just the bird is fine. Document that whenever we need an icon."* Every Wrapped screen's brand row and the score sheet's seal use `public/brand/launch/shuttle.png` alone. The rule for the whole app is in `.claude/rules/design-system.md`, and `ShuttleIcon` now draws the bird too (Grant: *"switch to the bird"*).
+- **2026-12-04 — Hours are a lap of the world, not a trip to one city.** The first draft said "Vancouver to Hong Kong and back, twice"; Grant asked why Hong Kong, and it had no answer beyond a guess about members' travel. A lap around the globe needs no tie to any place.
 - **2026-12-04 — Sessions are counted in enamel shuttle pins.** One gold-rimmed enamel pin of the bird per Thursday played, pressed into court-green felt on the closing score sheet. Grant: *"These pins are amazing."*
 
 ## Shape (proposed, not built)
@@ -49,7 +50,7 @@ Sample numbers. A screen with no data for this member is skipped, never shown as
 
 | Screen | Sample copy | Built from |
 |---|---|---|
-| Hours on court | "58 hours on court. That's Vancouver to Hong Kong and back, twice." (about 14 h each way) | sessions attended (not waitlisted, not removed) × each session's start to `endDatetime` (optional on legacy sessions: skip those) |
+| Hours on court | "58 hours on court. That's a flight all the way around the world. Nonstop. With 13 hours to spare." (the equator, about 40,000 km, at an airliner's ~900 km/h is about 44½ h) | sessions attended (not waitlisted, not removed) × each session's start to `endDatetime` (optional on legacy sessions: skip those) |
 | Thursday nights | "31 Thursday nights. While Vancouver rained, you played." | the same sessions, counted |
 | Points played | "1,820 points played, more than the 1,776 stairs of the CN Tower." (or a share of the Grouse Grind's 2,830 steps) | `gameResults`: the sum of both scores in every game the member played |
 | Shuttles | "You went through about 56 shuttles, 4½ tubes' worth." | each attended session's pooled tubes (`lib/birdUsages.ts`) × 12 ÷ that session's players |
