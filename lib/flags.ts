@@ -18,7 +18,6 @@
 export type FlagName =
   | 'NEXT_PUBLIC_FLAG_DESIGN_PREVIEW'
   | 'NEXT_PUBLIC_FLAG_STRINGING'
-  | 'NEXT_PUBLIC_FLAG_NATIVE_MIGRATE'
   | 'NEXT_PUBLIC_FLAG_MULTI_GROUP'
   | 'NEXT_PUBLIC_FLAG_LEDGER_MIRROR'
   | 'NEXT_PUBLIC_FLAG_CARD_PAY'
@@ -51,13 +50,6 @@ export const FLAGS: Record<FlagName, FlagMeta> = {
     owner: 'grant',
     plannedRemoval: 'never',
     note: 'Deliberately dateless. This gates the /design preview route — developer tooling, not a staged feature, so there is no ship moment to count two weeks from. It retires when the route does.',
-  },
-  NEXT_PUBLIC_FLAG_NATIVE_MIGRATE: {
-    description:
-      'The one-time link that carries a signed-in PWA identity into the native (App Store / Play) shell — docs/plans/native-shell.md WP5. Gates two SERVER-side credential-minting routes (POST /api/auth/migrate/{start,claim}), the "Move to the app" Profile row and the native "Enter code" row. lib/authMigration.ts: link code + 6-digit short code as sibling docs in `authmigration` (PK /id), TTL 5 min, single use, point reads only. The claim re-mints deleteToken because DELETE /api/players never accepts member_session. Held off until the store listings existed; ON since 2026-10-07, when both were live.',
-    owner: 'grant',
-    plannedRemoval: '2026-12-01',
-    note: 'Dated ~8 weeks after the intended store launch. Retire once the installed-PWA base has moved: the row and both routes go, the container is dropped.',
   },
   NEXT_PUBLIC_FLAG_MULTI_GROUP: {
     description:
@@ -109,8 +101,6 @@ function readFlag(name: FlagName): string | undefined {
       return process.env.NEXT_PUBLIC_FLAG_DESIGN_PREVIEW;
     case 'NEXT_PUBLIC_FLAG_STRINGING':
       return process.env.NEXT_PUBLIC_FLAG_STRINGING;
-    case 'NEXT_PUBLIC_FLAG_NATIVE_MIGRATE':
-      return process.env.NEXT_PUBLIC_FLAG_NATIVE_MIGRATE;
     case 'NEXT_PUBLIC_FLAG_MULTI_GROUP':
       return process.env.NEXT_PUBLIC_FLAG_MULTI_GROUP;
     case 'NEXT_PUBLIC_FLAG_LEDGER_MIRROR':

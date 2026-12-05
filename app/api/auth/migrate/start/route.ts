@@ -8,7 +8,6 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
-import { isFlagOn } from '@/lib/flags';
 import { verifyLiveMemberAuth } from '@/lib/auth';
 import { getContainer } from '@/lib/cosmos';
 import { requireOutboundOrigin } from '@/lib/appOrigin';
@@ -19,10 +18,6 @@ import type { Member } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  if (!isFlagOn('NEXT_PUBLIC_FLAG_NATIVE_MIGRATE')) {
-    return NextResponse.json({ error: 'not_found' }, { status: 404 });
-  }
-
   // Rate limit before auth (security rule 4). Minting is cheap but each mint
   // is a live credential; ten an hour is plenty for "the link expired".
   const ip = getClientIp(req);

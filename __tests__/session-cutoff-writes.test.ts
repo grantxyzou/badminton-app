@@ -46,7 +46,7 @@ import { POST as NUDGE } from '@/app/api/auth/nudge/route';
  * passes, whatever the route then says), once with it AFTER (refused). The
  * control is what makes the refusal mean "the cutoff", not "a bad fixture".
  */
-const FLAGS = ['NEXT_PUBLIC_FLAG_MULTI_GROUP', 'NEXT_PUBLIC_FLAG_STRINGING', 'NEXT_PUBLIC_FLAG_NATIVE_MIGRATE'] as const;
+const FLAGS = ['NEXT_PUBLIC_FLAG_MULTI_GROUP', 'NEXT_PUBLIC_FLAG_STRINGING'] as const;
 const saved = Object.fromEntries(FLAGS.map((f) => [f, process.env[f]]));
 
 let lin: { id: string };

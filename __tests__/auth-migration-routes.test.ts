@@ -50,21 +50,13 @@ const setCookies = (res: Response) => res.headers.getSetCookie().join('\n');
 beforeEach(() => {
   resetMockStore();
   setupAdminPin();
-  process.env.NEXT_PUBLIC_FLAG_NATIVE_MIGRATE = 'true';
   process.env.APP_ORIGIN = 'https://bpm.grantzou.com';
 });
 afterEach(() => {
-  delete process.env.NEXT_PUBLIC_FLAG_NATIVE_MIGRATE;
   delete process.env.APP_ORIGIN;
 });
 
 describe('POST /api/auth/migrate/start', () => {
-  it('404s with the flag off', async () => {
-    delete process.env.NEXT_PUBLIC_FLAG_NATIVE_MIGRATE;
-    const id = seedMember('Lin');
-    expect((await start('Lin', id)).status).toBe(404);
-  });
-
   it('requires a member session', async () => {
     const { POST } = await import('../app/api/auth/migrate/start/route');
     const res = await POST(makeRequest('POST', START, {}, { 'X-Client-IP': ip() }));
@@ -105,11 +97,6 @@ describe('POST /api/auth/migrate/start', () => {
 });
 
 describe('POST /api/auth/migrate/claim', () => {
-  it('404s with the flag off', async () => {
-    delete process.env.NEXT_PUBLIC_FLAG_NATIVE_MIGRATE;
-    expect((await claim({ link: 'a'.repeat(64) })).status).toBe(404);
-  });
-
   it('400s a body with neither shape, or both', async () => {
     expect((await claim({})).status).toBe(400);
     expect((await claim({ link: 'x', name: 'Lin', short: '123456' })).status).toBe(400);

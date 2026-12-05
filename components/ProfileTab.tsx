@@ -36,7 +36,6 @@ import ContactEmailPage from './profile/ContactEmailPage';
 import { useStatsPrivacy } from '@/lib/useStatsPrivacy';
 import { takeProfileView } from '@/lib/profileView';
 import { useTabActive } from '@/lib/tabActivity';
-import { isFlagOn } from '@/lib/flags';
 import { useAdminNeedsYou } from '@/lib/useAdminNeedsYou';
 import { useCurrentGroup } from '@/lib/useCurrentGroup';
 import GroupsPage from './profile/GroupsPage';
@@ -171,7 +170,6 @@ export default function ProfileTab({
   // native shell shows the code-entry sheet on its signed-out card instead.
   const [migrateOpen, setMigrateOpen] = useState(false);
   const [migrateCodeOpen, setMigrateCodeOpen] = useState(false);
-  const migrateOn = isFlagOn('NEXT_PUBLIC_FLAG_NATIVE_MIGRATE');
   // Signed-in state PIN management: tap the Settings "Recovery PIN" row to
   // open RecoveryPinSheet (set / change / remove + forgot-it handoff).
   const [recoveryPinOpen, setRecoveryPinOpen] = useState(false);
@@ -550,7 +548,7 @@ export default function ProfileTab({
         >
           {credMode === 'pin' ? t('auth.rowUseEmail') : t('auth.rowUsePin')}
         </button>
-        {migrateOn && isNative() && (
+        {isNative() && (
           <button type="button" onClick={() => setMigrateCodeOpen(true)} className="link-quiet">
             {t('migrate.rowEnterCode')}
           </button>
@@ -699,7 +697,7 @@ export default function ProfileTab({
           sessionId={sessionId}
           onRecovered={handleRecovered}
         />
-        {migrateOn && isNative() && (
+        {isNative() && (
           <MigrateCodeSheet open={migrateCodeOpen} onClose={() => setMigrateCodeOpen(false)} />
         )}
         <EmailSignUpSheet
@@ -911,7 +909,7 @@ export default function ProfileTab({
       ? [{ icon: 'install_mobile', label: tSettings('install'), onClick: () => setInstallOpen(true) }]
       : []),
     // Web only: the native shell IS the destination.
-    ...(migrateOn && !isNative()
+    ...(!isNative()
       ? [{ icon: 'install_mobile', label: t('migrate.row'), onClick: () => setMigrateOpen(true) }]
       : []),
   ];
@@ -1080,7 +1078,7 @@ export default function ProfileTab({
           it acts at once (through the confirm), it opens nothing. */}
       <SettingsList rows={[{ icon: 'logout', label: tSettings('logout'), danger: true, onClick: handleLogout }]} />
 
-      {migrateOn && !isNative() && <MigrateSheet open={migrateOpen} onClose={() => setMigrateOpen(false)} />}
+      {!isNative() && <MigrateSheet open={migrateOpen} onClose={() => setMigrateOpen(false)} />}
 
 
 
