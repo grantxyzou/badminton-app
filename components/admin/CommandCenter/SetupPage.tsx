@@ -7,7 +7,7 @@ import ErrorState from '@/components/primitives/ErrorState';
 import Switch from '@/components/primitives/Switch';
 import { normalizeBirdUsages, totalTubes, totalBirdCost, currentPricePerTube } from '@/lib/birdUsages';
 import { renderGroupCanvas, renderGroupText, type ReceiptInput } from '@/lib/receiptTemplate';
-import { withLocalTz } from '@/lib/fmt';
+import { withClubTz, clubWallClock } from '@/lib/fmt';
 import { shareOrSaveImage } from '@/lib/shareImage';
 import { loadReceiptLogo } from '@/lib/receiptLogo';
 import { useCurrentGroup } from '@/lib/useCurrentGroup';
@@ -18,11 +18,6 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 interface SetupPageProps {
   onBack: () => void;
-}
-
-function splitIso(iso?: string): { date: string; time: string } {
-  if (!iso) return { date: '', time: '' };
-  return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 }
 
 function hoursBetween(a: { date: string; time: string }, b: { date: string; time: string }): number | null {
@@ -118,11 +113,11 @@ export default function SetupPage({ onBack }: SetupPageProps) {
         setTitle(session.title ?? '');
         setLocationName(session.locationName ?? '');
         setLocationAddress(session.locationAddress ?? '');
-        const start = splitIso(session.datetime);
+        const start = clubWallClock(session.datetime);
         setDate(start.date); setTime(start.time);
-        const end = splitIso(session.endDatetime);
+        const end = clubWallClock(session.endDatetime);
         setEndDate(end.date); setEndTime(end.time);
-        const dd = splitIso(session.deadline);
+        const dd = clubWallClock(session.deadline);
         setDeadlineDate(dd.date); setDeadlineTime(dd.time);
         setCourts(session.courts ?? 2);
         setMaxPlayers(session.maxPlayers ?? 12);
@@ -205,9 +200,9 @@ export default function SetupPage({ onBack }: SetupPageProps) {
     setSaving(true);
     setSaveError('');
     try {
-      const datetime = withLocalTz(date, time);
-      const endDatetime = withLocalTz(endDate, endTime);
-      const deadline = withLocalTz(deadlineDate, deadlineTime);
+      const datetime = withClubTz(date, time);
+      const endDatetime = withClubTz(endDate, endTime);
+      const deadline = withClubTz(deadlineDate, deadlineTime);
 
       const body: Record<string, unknown> = {
         title,
@@ -247,7 +242,7 @@ export default function SetupPage({ onBack }: SetupPageProps) {
   const receiptInput: ReceiptInput | null = useMemo(() => {
     if (!recipient || !date || !time) return null;
     return {
-      datetime: withLocalTz(date, time),
+      datetime: withClubTz(date, time),
       costPerPerson: perPlayer,
       courts: courtsVal,
       totalCost,

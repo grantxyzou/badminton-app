@@ -125,7 +125,7 @@ describe('PUT /api/session', () => {
   // A datetime the editor cannot store is REFUSED, never written as ''. For
   // `deadline`, '' means "no deadline", so a malformed value used to leave
   // sign-ups open for ever with a 200. Clearing is `null` or '' (what
-  // `withLocalTz` sends for an empty input); `datetime` cannot be cleared.
+  // `withClubTz` sends for an empty input); `datetime` cannot be cleared.
   describe('datetime fields: clear vs invalid', () => {
     const SID = 'session-2026-04-05';
     const readDoc = () =>
@@ -177,7 +177,7 @@ describe('PUT /api/session', () => {
       expect(readDoc().deadline).toBe('');
     });
 
-    it("clears the deadline on '' (what withLocalTz sends for an empty input)", async () => {
+    it("clears the deadline on '' (what withClubTz sends for an empty input)", async () => {
       const res = await PUT(makeAdminRequest('PUT', 'http://localhost:3000/api/session', { deadline: '', endDatetime: '' }));
       expect(res.status).toBe(200);
       expect(readDoc().deadline).toBe('');

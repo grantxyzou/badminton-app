@@ -8,6 +8,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 ---
 
+## Session times are the club's time, wherever the organiser is (2026-12-04)
+
+- **A session saved from outside BC keeps the time that was typed.** The session forms stamped the phone's own time zone, so 8 PM typed in Toronto was saved as 8 PM Toronto and every member saw 6 PM. The forms now save Vancouver time, the same clock every screen reads.
+- **The forms show the time everyone else sees.** Editing a session prefilled the stored digits, which were in whatever zone saved them; they now read on the club's clock. A session already saved from Toronto shows its wrong time in the form, so it can be put right in one edit.
+- **The sign-up share message names the right day** when it is sent from a phone east of BC.
+
 ## The weekly report key is an organiser's (2026-12-04)
 
 - **Only an organiser can create or replace the weekly report key**, in every club. The report now carries the club's income, and a key an admin kept would have kept reading it after they were demoted.

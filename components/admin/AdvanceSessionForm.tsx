@@ -13,7 +13,7 @@ import { showTopToast } from '@/lib/topToast';
 import ErrorState from '../primitives/ErrorState';
 import { BottomSheet, BottomSheetHeader, BottomSheetBody, BottomSheetFooter } from '../BottomSheet';
 import { StateLink } from '@/components/primitives/StateCard';
-import { withLocalTz } from '@/lib/fmt';
+import { withClubTz, clubWallClock } from '@/lib/fmt';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
@@ -81,9 +81,11 @@ export default function AdvanceSessionForm({ onBack }: Props) {
         setPrefillFailed(false);
         setFirstSession(data === null);
         if (data === null) return;
-        setTime(data.datetime ? data.datetime.slice(11, 16) : '');
-        setEndTime(data.endDatetime ? data.endDatetime.slice(11, 16) : '');
-        setDeadlineTime(data.deadline ? data.deadline.slice(11, 16) : '');
+        // On the club's clock, as every other screen shows it — not the
+        // stored string's own digits, which are in whatever zone wrote it.
+        setTime(clubWallClock(data.datetime).time);
+        setEndTime(clubWallClock(data.endDatetime).time);
+        setDeadlineTime(clubWallClock(data.deadline).time);
         setCourts(data.courts ?? 2);
         setMaxPlayers(data.maxPlayers ?? 12);
         setCostPerCourt(data.costPerCourt ?? null);
@@ -187,7 +189,7 @@ export default function AdvanceSessionForm({ onBack }: Props) {
     // itself (iOS may evict the PWA mid-sheet).
     const outcome = await shareSignup({
       groupName: group?.name,
-      datetime: date ? `${date}T00:00:00` : null,
+      datetime: date ? withClubTz(date, time || '12:00') : null,
     });
     if (outcome === 'copied') {
       setShareCopied(true);
@@ -211,9 +213,9 @@ export default function AdvanceSessionForm({ onBack }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          datetime: withLocalTz(date, time),
-          endDatetime: withLocalTz(endDate, endTime),
-          deadline: withLocalTz(deadlineDate, deadlineTime),
+          datetime: withClubTz(date, time),
+          endDatetime: withClubTz(endDate, endTime),
+          deadline: withClubTz(deadlineDate, deadlineTime),
           courts: Math.max(1, Math.min(20, courts ?? 1)),
           maxPlayers: Math.max(1, Math.min(100, maxPlayers ?? 1)),
           ...(title.trim() ? { title: title.trim() } : {}),

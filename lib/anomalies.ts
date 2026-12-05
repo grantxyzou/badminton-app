@@ -120,12 +120,12 @@ export function detectLongBreak(
 /**
  * True when the current session's local-calendar date appears in the
  * admin's skipDates list. Uses the LOCAL date portion of the ISO string
- * (the part BEFORE the 'T'), which is what `withLocalTz` writes —
+ * (the part BEFORE the 'T'), which is what `withClubTz` writes (the club's calendar day) —
  * matching what an admin actually types when entering '2026-05-20'.
  *
  * A naive `.slice(0, 10)` on the full ISO string is correct only when
  * the offset doesn't push the wall-clock day across a UTC midnight. For
- * tz-stamped strings produced by withLocalTz this is fine; for any other
+ * tz-stamped strings produced by withClubTz this is fine; for any other
  * shape we fall back to a Date-parse path.
  */
 export function detectSkipDate(
@@ -139,7 +139,7 @@ export function detectSkipDate(
 }
 
 function toLocalIsoDate(iso: string): string {
-  // withLocalTz output is 'YYYY-MM-DDTHH:MM:00±HH:MM'. The local calendar
+  // withClubTz output is 'YYYY-MM-DDTHH:MM:00±HH:MM'. The local calendar
   // date is the YYYY-MM-DD portion before the 'T'. Extract directly when
   // possible — this preserves the local date even on negative-offset
   // sessions whose UTC equivalent is the prior day.
