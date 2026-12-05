@@ -178,10 +178,10 @@ export default function HomeShell({ initialAnnouncement, authProviders = [], mem
      native token listener. */
   const push = usePush();
   const nativeShell = useClientValue(isNative, true); // unknown hides the app card
-  /** On the web, with the move-to-app link on: notifications are offered as
+  /** On the web, notifications are offered as
    *  the store app, never as this browser's push (Grant, 2026-11-04). Shared
    *  by the Notifications page and Home's waitlist ask. */
-  const webAppOffer = isFlagOn('NEXT_PUBLIC_FLAG_NATIVE_MIGRATE') && !nativeShell;
+  const webAppOffer = !nativeShell;
   // Bumped by pull-to-refresh — folded into each tab's React key so the active
   // tab remounts and re-runs its data fetches (no service worker; refresh ==
   // refetch the current view).

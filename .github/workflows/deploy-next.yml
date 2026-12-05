@@ -131,11 +131,6 @@ jobs:
           # and /api/stringing/*. Players see the shop only once its own
           # admin-controlled `open` flag is set (PATCH /api/stringing/shop).
           NEXT_PUBLIC_FLAG_STRINGING: 'true'
-          # The one-time link that carries a signed-in PWA identity into the
-          # native shell (docs/plans/native-shell.md, WP5). Gates two
-          # credential-minting routes SERVER-side and the "Move to the app"
-          # row. ON since 2026-10-07, the day both store listings went live.
-          NEXT_PUBLIC_FLAG_NATIVE_MIGRATE: 'true'
           # ON since 2026-10-22 (Phase 5). Multi-group (docs/plans/multi-group.md)
           # is read server-side: the cookie's club claim plus a membership
           # check decide every request. The backfill status read all zeros
