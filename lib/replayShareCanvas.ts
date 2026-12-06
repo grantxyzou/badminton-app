@@ -82,6 +82,16 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** One line no wider than `max`, shortened with an ellipsis past it. */
+/** Sets the largest font from `size` down to `min` at which `text` fits in `max`. */
+function shrinkTo(ctx: CanvasRenderingContext2D, text: string, max: number, font: (px: number) => string, size: number, min: number): void {
+  let px = size;
+  ctx.font = font(px);
+  while (px > min && ctx.measureText(text).width > max) {
+    px -= 1;
+    ctx.font = font(px);
+  }
+}
+
 function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
   if (ctx.measureText(text).width <= max) return text;
   let t = text;
@@ -129,8 +139,10 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
 
   y += 40;
   ctx.fillStyle = INK.text;
-  ctx.font = `700 30px ${F.display}`;
-  ctx.fillText(fit(ctx, c.title, REPLAY_SHARE_W - SHEET_X * 2), SHEET_X, y);
+  // A long name shrinks the line before anything is cut from it.
+  const titleW = REPLAY_SHARE_W - SHEET_X * 2;
+  shrinkTo(ctx, c.title, titleW, (px) => `700 ${px}px ${F.display}`, 30, 22);
+  ctx.fillText(fit(ctx, c.title, titleW), SHEET_X, y);
 
   // The sheet.
   const grid = pinGrid(c.pins);
@@ -138,7 +150,10 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
   const rowsH = Math.ceil(c.rows.length / 2) * rowH;
   const feltH = grid.rows > 0 ? grid.rows * grid.cell + 16 : 0;
   const top = y + 24;
-  const sheetH = 64 + (grid.rows > 0 ? 20 + feltH + 12 : 0) + rowsH + 20;
+  // The seal has its own row at the sheet's foot, so it never covers a field.
+  const SEAL_R = 32;
+  const footH = SEAL_R * 2 + 12;
+  const sheetH = 64 + (grid.rows > 0 ? 20 + feltH + 12 : 0) + rowsH + footH;
   ctx.save();
   ctx.shadowColor = INK.shadow;
   ctx.shadowBlur = 18;
@@ -209,15 +224,15 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
     ctx.font = `700 8.5px ${F.sans}`;
     ctx.fillText(fit(ctx, row.label.toUpperCase(), colW), cx, cy + 12);
     ctx.fillStyle = INK.pen;
-    ctx.font = `700 18px ${F.display}`;
+    shrinkTo(ctx, row.value, colW, (px) => `700 ${px}px ${F.display}`, 18, 12);
     ctx.fillText(fit(ctx, row.value, colW), cx, cy + 34);
     ctx.fillStyle = INK.rule;
     ctx.fillRect(cx, cy + 41, colW, 1);
   });
 
-  // The stamp, under the sheet's corner: the bird, the club and the year.
-  const sealX = SHEET_X + SHEET_W - 40;
-  const sealY = top + sheetH - 6;
+  // The stamp, in the foot row's corner: the bird, the club and the year.
+  const sealX = SHEET_X + SHEET_W - 16 - SEAL_R;
+  const sealY = top + sheetH - 10 - SEAL_R;
   ctx.save();
   ctx.translate(sealX, sealY);
   ctx.rotate((-12 * Math.PI) / 180);
@@ -230,7 +245,7 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
   ctx.shadowBlur = 6;
   ctx.shadowOffsetY = 3;
   ctx.beginPath();
-  ctx.arc(0, 0, 32, 0, Math.PI * 2);
+  ctx.arc(0, 0, SEAL_R, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowColor = INK.goldClear;
   if (art.bird) ctx.drawImage(art.bird, -10, -24, 20, 20);
@@ -241,4 +256,230 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
   ctx.fillText(c.seal[1], 0, 18);
   ctx.restore();
   ctx.textAlign = 'left';
+}
+
+/**
+ * One screen's fact as its own story picture (the share button on every
+ * screen). Same frame, ground and brand as the score sheet; the words are the
+ * screen's own, handed in already translated. Like the sheet it draws only
+ * what it is given: a regular's name is never handed to it.
+ */
+export interface ReplayFactContent {
+  /** "BPM Replay", beside the bird. */
+  brand: string;
+  /** The screen's gold eyebrow: "12 Thursdays with BPM Core". */
+  kicker: string;
+  /** A white line above the headline: "You played", "Lin, you're a". */
+  lead?: string;
+  /** A big gold figure and the words beside it: 24 / "hours on court". */
+  figure?: { value: string; unit: string };
+  /** A big gold phrase where there is no figure: "Net Rusher", "Astrox 88D Pro." */
+  headline?: string;
+  /** The screen's sentence: "That's Vancouver to New York and back. Twice." */
+  line?: string;
+  /** A gold closing line: "Solid choice, btw." */
+  note?: string;
+  /** Up to four label · value rows on a tinted panel. */
+  rows?: ReplayShareRow[];
+  /** "Lin · BPM Core · 2026", at the foot. */
+  foot: string;
+}
+
+export interface ReplayFactArt {
+  /** The brand bird (SHUTTLE_SRC), beside the words. */
+  bird: CanvasImageSource | null;
+  /** The Replay's detailed shuttle, the picture's decoration. */
+  shuttle: CanvasImageSource | null;
+}
+
+/** Words broken onto lines no wider than `max`, at most `maxLines` (the last one shortened). */
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, maxLines: number): string[] {
+  const out: string[] = [];
+  for (const para of text.split('\n')) {
+    // A language written without spaces breaks between any two characters.
+    const words = /\s/.test(para.trim()) ? para.split(/\s+/) : Array.from(para);
+    const glue = /\s/.test(para.trim()) ? ' ' : '';
+    let line = '';
+    for (const w of words) {
+      const next = line ? `${line}${glue}${w}` : w;
+      if (line && ctx.measureText(next).width > max) {
+        out.push(line);
+        line = w;
+      } else line = next;
+    }
+    if (line) out.push(line);
+  }
+  if (out.length > maxLines) {
+    const kept = out.slice(0, maxLines);
+    kept[maxLines - 1] = fit(ctx, `${kept[maxLines - 1]}…`, max);
+    return kept;
+  }
+  return out.map((l) => fit(ctx, l, max));
+}
+
+/** Draws one screen's fact onto `canvas`, sized 1080 × 1920. */
+export function drawReplayFact(canvas: HTMLCanvasElement, c: ReplayFactContent, art: ReplayFactArt): void {
+  canvas.width = REPLAY_SHARE_W * SCALE;
+  canvas.height = REPLAY_SHARE_H * SCALE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const F = readFaces();
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  const X = SHEET_X;
+  const W = REPLAY_SHARE_W - X * 2;
+
+  const ground = ctx.createLinearGradient(0, 0, 0, REPLAY_SHARE_H);
+  ground.addColorStop(0, INK.top);
+  ground.addColorStop(0.6, INK.night);
+  ground.addColorStop(1, INK.deep);
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, REPLAY_SHARE_W, REPLAY_SHARE_H);
+  const glow = ctx.createRadialGradient(120, 220, 10, 120, 220, 280);
+  glow.addColorStop(0, INK.goldWash);
+  glow.addColorStop(1, INK.goldClear);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, REPLAY_SHARE_W, REPLAY_SHARE_H);
+
+  // A court seen from behind the baseline, faint, under the shuttle.
+  ctx.save();
+  ctx.strokeStyle = INK.goldWash;
+  ctx.lineWidth = 1.2;
+  const cy0 = 500;
+  const cy1 = REPLAY_SHARE_H;
+  const ln = (x0: number, y0: number, x1: number, y1: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  };
+  ln(60, cy0, 0, cy1);
+  ln(300, cy0, 360, cy1);
+  ln(180, cy0, 180, cy1);
+  ln(60, cy0, 300, cy0);
+  for (const f of [0.3, 0.62]) ln(60 - 60 * f, cy0 + (cy1 - cy0) * f, 300 + 60 * f, cy0 + (cy1 - cy0) * f);
+  ctx.restore();
+  if (art.shuttle) {
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    ctx.translate(262, 488);
+    ctx.rotate((-18 * Math.PI) / 180);
+    ctx.shadowColor = INK.shadow;
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 8;
+    ctx.drawImage(art.shuttle, -58, -58, 116, 116);
+    ctx.restore();
+  }
+
+  // The brand: the bird alone, and the words beside it.
+  let y = SAFE_TOP;
+  if (art.bird) ctx.drawImage(art.bird, X, y - 15, 20, 20);
+  ctx.fillStyle = INK.gold;
+  ctx.font = `700 10px ${F.sans}`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(c.brand.toUpperCase().split('').join(String.fromCharCode(8202)), X + 26, y);
+
+  y += 52;
+  ctx.font = `600 15px ${F.sans}`;
+  for (const l of wrap(ctx, c.kicker, W, 2)) {
+    ctx.fillText(l, X, y);
+    y += 20;
+  }
+
+  if (c.lead) {
+    y += 16;
+    ctx.fillStyle = INK.text;
+    ctx.font = `700 24px ${F.display}`;
+    for (const l of wrap(ctx, c.lead, W, 2)) {
+      ctx.fillText(l, X, y);
+      y += 28;
+    }
+    y -= 6;
+  }
+
+  const gold = (top: number, bottom: number) => {
+    const g = ctx.createLinearGradient(0, top, 0, bottom);
+    g.addColorStop(0, INK.goldLight);
+    g.addColorStop(1, INK.gold);
+    return g;
+  };
+
+  if (c.figure) {
+    ctx.font = `700 104px ${F.display}`;
+    const value = fit(ctx, c.figure.value, W);
+    const vw = ctx.measureText(value).width;
+    y += 92;
+    ctx.fillStyle = gold(y - 86, y);
+    ctx.fillText(value, X, y);
+    ctx.fillStyle = INK.text;
+    ctx.font = `700 22px ${F.display}`;
+    const room = W - vw - 14;
+    const unitLines = wrap(ctx, c.figure.unit, Math.max(room, 90), 2);
+    if (room >= 90) {
+      unitLines.forEach((l, i) => ctx.fillText(l, X + vw + 14, y - (unitLines.length - 1 - i) * 26));
+    } else {
+      y += 6;
+      for (const l of unitLines) {
+        y += 26;
+        ctx.fillText(l, X, y);
+      }
+    }
+  }
+
+  if (c.headline) {
+    y += 14;
+    ctx.font = `700 40px ${F.display}`;
+    const lines = wrap(ctx, c.headline, W, 3);
+    ctx.fillStyle = gold(y, y + lines.length * 44);
+    for (const l of lines) {
+      y += 42;
+      ctx.fillText(l, X, y);
+    }
+  }
+
+  if (c.line) {
+    y += 22;
+    ctx.fillStyle = INK.text;
+    ctx.font = `700 19px ${F.display}`;
+    for (const l of wrap(ctx, c.line, W, 3)) {
+      y += 24;
+      ctx.fillText(l, X, y);
+    }
+  }
+
+  if (c.rows && c.rows.length > 0) {
+    const rows = c.rows.slice(0, 4);
+    y += 22;
+    const rowH = 30;
+    const h = rows.length * rowH + 12;
+    ctx.fillStyle = INK.goldWash;
+    roundRect(ctx, X, y, W, h, 10);
+    ctx.fill();
+    rows.forEach((r, i) => {
+      const ry = y + 6 + i * rowH + 20;
+      ctx.fillStyle = INK.muted;
+      ctx.font = `600 12px ${F.sans}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(fit(ctx, r.label, W * 0.45), X + 14, ry);
+      ctx.fillStyle = INK.goldLight;
+      ctx.font = `700 16px ${F.display}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(fit(ctx, r.value, W * 0.5), X + W - 14, ry);
+    });
+    ctx.textAlign = 'left';
+    y += h;
+  }
+
+  if (c.note) {
+    y += 26;
+    ctx.fillStyle = INK.gold;
+    ctx.font = `700 16px ${F.sans}`;
+    for (const l of wrap(ctx, c.note, W, 2)) {
+      ctx.fillText(l, X, y);
+      y += 21;
+    }
+  }
+
+  ctx.fillStyle = INK.muted;
+  ctx.font = `600 11px ${F.sans}`;
+  ctx.fillText(fit(ctx, c.foot, W - 130), X, REPLAY_SHARE_H - 64);
 }

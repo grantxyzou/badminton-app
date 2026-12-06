@@ -4195,6 +4195,16 @@
     "next": "Next screen",
     "paused": "PAUSED",
     "close": "Close Replay",
+    "share": {
+      "label": "Share this screen",
+      "foot": "{name} · {club} · {season}",
+      "error": "Couldn't make the picture. Try again.",
+      "previewLabel": "Your Replay picture",
+      "previewAlt": "Your {year} Replay picture",
+      "previewHint": "Press and hold the picture to save it.",
+      "previewDone": "Done",
+      "strungThisYear": "{n, plural, one {# time} other {# times}} this year"
+    },
     "card": {
       "kicker": "%APP_SHORT% Replay · {year}",
       "title": "Your year on court",
@@ -4371,12 +4381,7 @@
       "nextValue": "{date} · {time}",
       "share": "Share my year",
       "shareBrand": "%APP_SHORT% Replay",
-      "shareTitle": "{name}'s {season} season",
-      "shareError": "Couldn't make the picture. Try again.",
-      "previewLabel": "Your Replay picture",
-      "previewAlt": "{name}'s {season} season score sheet",
-      "previewHint": "Press and hold the picture to save it.",
-      "previewDone": "Done"
+      "shareTitle": "{name}'s {season} season"
     },
     "ready": {
       "kicker": "{day, select, sun {Before your first Sunday} mon {Before your first Monday} tue {Before your first Tuesday} wed {Before your first Wednesday} thu {Before your first Thursday} fri {Before your first Friday} sat {Before your first Saturday} other {Before next season}}",

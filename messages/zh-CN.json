@@ -4183,6 +4183,16 @@
     "next": "下一屏",
     "paused": "已暂停",
     "close": "关闭回放",
+    "share": {
+      "label": "分享这一屏",
+      "foot": "{name} · {club} · {season}",
+      "error": "图片没能生成，请再试一次。",
+      "previewLabel": "你的 Replay 图片",
+      "previewAlt": "你的 {year} Replay 图片",
+      "previewHint": "长按图片即可保存。",
+      "previewDone": "完成",
+      "strungThisYear": "今年 {n} 次"
+    },
     "card": {
       "kicker": "%APP_SHORT% 回放 · {year}",
       "title": "你的球场年度",
@@ -4359,12 +4369,7 @@
       "nextValue": "{date} · {time}",
       "share": "分享我的一年",
       "shareBrand": "%APP_SHORT% Replay",
-      "shareTitle": "{name}的 {season} 赛季",
-      "shareError": "图片没能生成，请再试一次。",
-      "previewLabel": "你的 Replay 图片",
-      "previewAlt": "{name}的 {season} 赛季记分表",
-      "previewHint": "长按图片即可保存。",
-      "previewDone": "完成"
+      "shareTitle": "{name}的 {season} 赛季"
     },
     "ready": {
       "kicker": "{day, select, sun {在你的第一个周日之前} mon {在你的第一个周一之前} tue {在你的第一个周二之前} wed {在你的第一个周三之前} thu {在你的第一个周四之前} fri {在你的第一个周五之前} sat {在你的第一个周六之前} other {在下个赛季之前}}",

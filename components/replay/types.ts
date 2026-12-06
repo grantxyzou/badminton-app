@@ -15,4 +15,8 @@ export interface ScreenProps {
   onClose: () => void;
   /** Leave the story and open a tab: Stringing for a racket, Stats for a check-in, Home for a sign-up. */
   onOpenTab: (tab: 'home' | 'stringing' | 'skills' | 'profile') => void;
+  /** Share this screen's picture (the story's share button does the same). */
+  onShare: () => void;
+  /** True while a picture is being made or handed to the share sheet. */
+  sharing: boolean;
 }

@@ -1,20 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { SHUTTLE_SRC } from '@/components/launch/LaunchArt';
-import { recordEngagement } from '@/lib/engagement';
-import { REPLAY_TZ } from '@/lib/replaySeason';
-import { shareOrSaveImage } from '@/lib/shareImage';
-import { drawReplayShare, type ReplayShareRow } from '@/lib/replayShareCanvas';
 import type { ScreenProps } from '../types';
+import { sheetValues, type ReplayT } from '../shareCards';
+import { PIN_SRC } from '../useReplayShare';
 import base from '../replay.module.css';
 import s from './sheet.module.css';
 
-const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
-const PIN_SRC = `${BASE}/replay/pin.webp`;
-/** The ICU select keys the copy uses for a weekday, 0 = Sunday. */
-const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 /** How the pins sit for this many nights: bigger and fewer to a row while they fit. */
 function pinLayout(nights: number): {
@@ -29,17 +22,7 @@ function pinLayout(nights: number): {
   return { cols: 12, cell: 22, pins: 59, more: nights - 59 };
 }
 
-function load(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
 
-/** The first word of a name: a score sheet is written in first names. */
-const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
  * Replay 6 · the season score sheet (design canvas W6), and the story's one
@@ -48,132 +31,18 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
  * regulars who said yes to being named, their racket and string, and the next
  * night. A line with no data is left off, never written as a zero.
  *
- * "Share my year" hands a picture to the share sheet. The picture is drawn
- * from the member's OWN lines only (lib/replayShareCanvas.ts): the regulars'
- * names stay in the app, because they agreed to be on this member's story, not
- * on whatever app it is posted to. It is drawn as soon as the screen opens, so
- * the tap goes straight to the share sheet while the browser still counts it as
- * a tap.
+ * "Share my year" is the story's share (`useReplayShare`), which every screen
+ * has in its top bar; here it is the screen's main action instead. The picture
+ * is drawn from the member's OWN lines only (`sheetCard` in `../shareCards.ts`):
+ * the regulars' names stay in the app, because they agreed to be on this
+ * member's story, not on whatever app it is posted to.
  */
-export default function SheetScreen({ data }: ScreenProps) {
+export default function SheetScreen({ data, onShare, sharing }: ScreenProps) {
   const t = useTranslations('replay.sheet');
-  const tc = useTranslations('replay.court');
+  const tr = useTranslations('replay') as unknown as ReplayT;
   const locale = useLocale();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [preview, setPreview] = useState<string | null>(null);
-
-  const nights = data.hours?.nights ?? 0;
-  const weekday = data.hours?.weekday ?? null;
-  const day = weekday === null ? 'other' : (DAYS[weekday] ?? 'other');
-  const hours = data.hours && data.hours.hours > 0 ? data.hours.hours : null;
-  const game = data.court ? tc(`type.${data.court.type}`) : null;
-  const regulars = data.regulars.length > 0 ? data.regulars.map((r) => firstName(r.name)).join(' & ') : null;
-  const racket = data.racket?.model ?? null;
-  const str = data.racket?.string
-    ? data.racket.string.tensionLbs
-      ? t('stringValue', {
-          string: data.racket.string.label,
-          lbs: data.racket.string.tensionLbs,
-        })
-      : data.racket.string.label
-    : null;
-  const strLabel = data.racket?.string?.tensionLbs ? t('string') : t('stringOnly');
-  const next = data.next
-    ? (() => {
-        const d = new Date(data.next.datetime);
-        const date = new Intl.DateTimeFormat(locale, {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-          timeZone: REPLAY_TZ,
-        }).format(d);
-        const time = new Intl.DateTimeFormat(locale, {
-          hour: 'numeric',
-          minute: '2-digit',
-          timeZone: REPLAY_TZ,
-        })
-          .format(d)
-          .replace(/:00(?=\D|$)/, '');
-        return t('nextValue', { date, time });
-      })()
-    : null;
+  const { nights, day, hours, game, regulars, racket, str, strLabel, next } = sheetValues(data, tr, locale);
   const pins = pinLayout(nights);
-
-  /** The picture's facts: the member's own, never another member's name. */
-  const shareRows = useCallback((): ReplayShareRow[] => {
-    const rows: ReplayShareRow[] = [];
-    if (hours) rows.push({ label: t('hours'), value: String(hours) });
-    if (game) rows.push({ label: t('game'), value: game });
-    if (racket) rows.push({ label: t('racket'), value: racket });
-    if (str) rows.push({ label: strLabel, value: str });
-    return rows;
-  }, [t, hours, game, racket, str, strLabel]);
-
-  const render = useCallback(async (): Promise<HTMLCanvasElement> => {
-    const [pin, bird] = await Promise.all([load(PIN_SRC), load(SHUTTLE_SRC)]);
-    try {
-      await document.fonts?.ready;
-    } catch {
-      /* the fallback faces will do */
-    }
-    const canvas = document.createElement('canvas');
-    drawReplayShare(
-      canvas,
-      {
-        brand: t('shareBrand'),
-        kicker: t('kicker', { club: data.club, day }),
-        title: t('shareTitle', {
-          name: data.name,
-          season: String(data.season),
-        }),
-        heading: t('heading'),
-        pinsLabel: t('played', { day, count: nights }),
-        pins: nights,
-        rows: shareRows(),
-        seal: [data.club, String(data.season)],
-      },
-      { pin, bird },
-    );
-    return canvas;
-  }, [t, data.club, data.name, data.season, day, nights, shareRows]);
-
-  useEffect(() => {
-    let live = true;
-    render()
-      .then((c) => {
-        if (live) canvasRef.current = c;
-      })
-      .catch(() => {
-        /* drawn again on the tap */
-      });
-    return () => {
-      live = false;
-    };
-  }, [render]);
-
-  const share = async () => {
-    if (busy) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      const canvas = canvasRef.current ?? (await render());
-      canvasRef.current = canvas;
-      const outcome = await shareOrSaveImage(canvas, `bpm-replay-${data.season}.png`);
-      if (outcome.kind === 'shared' || outcome.kind === 'downloaded') {
-        void recordEngagement('wrapped_shared');
-      } else if (outcome.kind === 'manual-save') {
-        setPreview(canvas.toDataURL('image/png'));
-      } else if (outcome.kind === 'error') {
-        setFailed(true);
-      }
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const fields: { key: string; label: string; value: string; size: string }[] = [];
   if (hours)
@@ -303,35 +172,13 @@ export default function SheetScreen({ data }: ScreenProps) {
         </div>
       </div>
 
-      {failed && (
-        <p className={s.error} role="alert">
-          {t('shareError')}
-        </p>
-      )}
-      <button type="button" className={`${base.btn} ${base.goldBtn}`} onClick={share} disabled={busy} aria-busy={busy}>
+      <button type="button" className={`${base.btn} ${base.goldBtn}`} onClick={onShare} disabled={sharing} aria-busy={sharing}>
         <span className={`material-icons ${s.shareIcon}`} aria-hidden="true">
           ios_share
         </span>
         {t('share')}
       </button>
 
-      {preview && (
-        <div className={s.preview} role="dialog" aria-label={t('previewLabel')}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a generated data: URL the person presses and holds to save; next/image cannot serve it */}
-          <img
-            src={preview}
-            alt={t('previewAlt', {
-              name: data.name,
-              season: String(data.season),
-            })}
-            className={s.previewImg}
-          />
-          <p className={s.previewHint}>{t('previewHint')}</p>
-          <button type="button" className={s.previewDone} onClick={() => setPreview(null)}>
-            {t('previewDone')}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
