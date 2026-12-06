@@ -8,9 +8,9 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 ---
 
-## BPM Replay, behind a switch (2026-12-06)
+## BPM Replay (2026-12-06)
 
-- **Every member's year on court, as a story of screens** (`docs/plans/season-wrapped.md`). Built but switched off in production (`NEXT_PUBLIC_FLAG_REPLAY`) until Grant turns it on. In December and January a "Your year on court is ready" card takes the level card's place on Home; tapping it plays the member's year: hours on court as flights from Vancouver to New York, their two regulars (only people who chose to be named), their racket card from a sealed pack, the club's season in shuttles with their own share in gold, their court from their skill check-ins, and a score sheet they can share. Nothing on any screen is money, and nothing counts what a member did not do.
+- **Every member's year on court, as a story of screens** (`docs/plans/season-wrapped.md`). Switched on in production the same day (`NEXT_PUBLIC_FLAG_REPLAY`; `'false'` is the whole rollback). In December and January a "Your year on court is ready" card takes the level card's place on Home; tapping it plays the member's year: hours on court as flights from Vancouver to New York, their two regulars (only people who chose to be named), their racket card from a sealed pack, the club's season in shuttles with their own share in gold, their court from their skill check-ins, and a score sheet they can share. Nothing on any screen is money, and nothing counts what a member did not do.
 - **A screen with nothing to show invites instead.** No racket, no string or no check-in shows that screen's "add yours for next year" side, and the story ends on a short list of what to set up before the first night of the new year.
 - **Opens and shares are counted** (`wrapped_opened`, `wrapped_shared`) for the plan's kill criterion: if under a fifth of the members who open their story share it, next season's is not built.
 
