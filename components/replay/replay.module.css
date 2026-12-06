@@ -131,6 +131,7 @@
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.24em;
+  text-transform: uppercase;
   color: rgba(227, 179, 65, 0.78);
   z-index: 5;
 }

@@ -3,6 +3,7 @@ import { getContainer, ensureContainer, getActiveSessionId } from '@/lib/cosmos'
 import { requireMember } from '@/lib/auth';
 import { getClientIp, checkRateLimit } from '@/lib/rateLimit';
 import { isFlagOn } from '@/lib/flags';
+import { APP_NAME } from '@/lib/brand';
 import { resolveGroupId } from '@/lib/groupContext';
 import { groupScope } from '@/lib/groupScope';
 import { readGroup } from '@/lib/groups';
@@ -119,7 +120,7 @@ export async function GET(req: NextRequest) {
   const shuttles = clubShuttles(sessions, rows, myNights);
   const replay: ReplayData = {
     season,
-    club: club ?? 'BPM',
+    club: club ?? APP_NAME,
     name,
     hours: hoursRead(mine),
     regulars,

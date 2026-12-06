@@ -1,0 +1,150 @@
+/*
+ * BPM Replay's Home card (docs/plans/season-wrapped.md, the design canvas's
+ * "Home · Replay entry B"). It stands in the skill lead's place during the
+ * Replay weeks, at the skill lead's own height, so the slot's placeholder is
+ * exact. Gold on near-black is the Replay's look, a deliberate break from
+ * Home's palette for these weeks only; its colours are art, kept here rather
+ * than as tokens in globals.css because nothing else uses them.
+ */
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 160px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-3xl);
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: #f6f1e3;
+  background:
+    radial-gradient(90% 70% at 85% 10%, rgba(227, 179, 65, 0.24), rgba(227, 179, 65, 0) 60%),
+    radial-gradient(80% 60% at 0% 100%, rgba(74, 222, 128, 0.14), rgba(74, 222, 128, 0) 65%),
+    radial-gradient(120% 90% at 50% 0%, #1d1d24 0%, #0c0c10 62%, #060607 100%);
+  box-shadow: 0 14px 30px rgba(10, 20, 15, 0.22);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: transform var(--duration-press) ease;
+}
+.card:active { transform: scale(0.98); }
+
+.sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; }
+.sheen::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 244, 200, 0.45) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: skewX(-18deg);
+  /* Three passes, then still: a loop that never stops costs a phone's battery for a glint. */
+  animation: replay-card-sheen 4.2s ease-in-out 1s 3;
+}
+@keyframes replay-card-sheen {
+  0% { left: -60%; }
+  45%, 100% { left: 130%; }
+}
+
+.court {
+  position: absolute;
+  right: -40px;
+  bottom: -34px;
+  width: 260px;
+  height: 150px;
+  opacity: 0.22;
+  transform: perspective(380px) rotateX(55deg);
+  transform-origin: 50% 100%;
+}
+
+.bird {
+  position: absolute;
+  right: 16px;
+  top: 22px;
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  rotate: -141deg;
+  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 18px rgba(227, 179, 65, 0.22));
+  animation: replay-card-float 3.4s ease-in-out 4;
+}
+.shadow {
+  position: absolute;
+  right: 40px;
+  top: 126px;
+  width: 58px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0));
+}
+@keyframes replay-card-float {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-5px) rotate(-4deg); }
+}
+
+.txt { position: absolute; left: 20px; top: 18px; width: 196px; }
+.kick {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #e3b341;
+}
+.head {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.foil {
+  background: linear-gradient(100deg, #b8862a 0%, #ffe9a3 38%, #e3b341 52%, #fff3c4 70%, #c08e2e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sub { display: block; margin-top: 8px; font-size: var(--fs-sm); font-weight: 600; color: #cfc6ad; }
+
+.bar {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  width: 150px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.bar i { display: block; height: 3px; border-radius: 2px; background: rgba(246, 241, 227, 0.16); overflow: hidden; }
+.bar i::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c08e2e, #ffe9a3);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  animation: replay-card-seg 0.5s ease-out var(--seg-delay) forwards;
+}
+@keyframes replay-card-seg {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.watch {
+  position: absolute;
+  left: 184px;
+  bottom: 13px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: #e3b341;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i::after { transform: scaleX(1); }
+}
+
+.courtInk { color: #e3b341; }

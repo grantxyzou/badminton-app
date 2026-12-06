@@ -4175,5 +4175,222 @@
     "memo": "留言",
     "copyMemo": "复制留言 {memo}",
     "copiedMemo": "留言已复制"
+  },
+  "replay": {
+    "dialogLabel": "%APP_SHORT% 回放：你的 {year} 球场年度",
+    "brand": "%APP_SHORT% 回放",
+    "previous": "上一屏",
+    "next": "下一屏",
+    "paused": "已暂停",
+    "close": "关闭回放",
+    "card": {
+      "kicker": "%APP_SHORT% 回放 · {year}",
+      "title": "你的球场年度",
+      "titleFoil": "已就绪",
+      "nights": "{weekday, select, 0 {{nights} 个周日} 1 {{nights} 个周一} 2 {{nights} 个周二} 3 {{nights} 个周三} 4 {{nights} 个周四} 5 {{nights} 个周五} 6 {{nights} 个周六} other {{nights} 个晚上}}",
+      "hours": "{hours} 小时",
+      "watch": "观看",
+      "aria": "%APP_SHORT% 回放 {year}：你的球场年度已就绪。{summary}。点按观看"
+    },
+    "start": {
+      "titleTop": "%APP_SHORT%",
+      "titleBottom": "年度回顾",
+      "tap": "点一下开始",
+      "startLabel": "开始你的 {year} 年度回顾"
+    },
+    "hours": {
+      "kicker": "和 {club} 一起的 {nights} 个{weekday, select, sun {周日} mon {周一} tue {周二} wed {周三} thu {周四} fri {周五} sat {周六} other {晚上}}",
+      "played": "你一共打了",
+      "unit": "小时<br></br>的球",
+      "flightRoundTrips": "相当于温哥华到纽约往返 {count} 次。",
+      "flightOneWay": "相当于从温哥华飞到纽约，单程。",
+      "flightPart": "已经飞完温哥华到纽约的一段路。",
+      "globeLabel": "北美上空的地球，温哥华和纽约之间有 {count} 段航线",
+      "from": "温哥华",
+      "to": "纽约",
+      "emptyKicker": "球场时长",
+      "emptyTitle": "明年，把你的加上",
+      "emptyBody": "你每打一个{weekday, select, sun {周日} mon {周一} tue {周二} wed {周三} thu {周四} fri {周五} sat {周六} other {晚上}}，这趟航程就多飞一段。",
+      "emptyGlobeLabel": "地球上一条还没飞过的虚线航线",
+      "signUp": "报名 {date}"
+    },
+    "regulars": {
+      "kicker": "你的球友",
+      "head": "{count, plural, =1 {你在场上的时候，这位来得最多} other {你在场上的时候，这两位来得最多}}",
+      "together": "个{weekday, select, sun {周日} mon {周一} tue {周二} wed {周三} thu {周四} fri {周五} sat {周六} other {晚上}}一起打球",
+      "cardLabel": "{name}：一起打了 {count} 次",
+      "footAlone": "羽毛球，一个人打不了。",
+      "footGrow": "{count, plural, =1 {这位见证了你的成长。} other {这两位见证了你的成长。}}",
+      "emptyTitle": "明年，把你的加上",
+      "emptyBody": "多来打几个{weekday, select, sun {周日} mon {周一} tue {周二} wed {周三} thu {周四} fri {周五} sat {周六} other {晚上}}，和你一起打得最多的两位就会出现在这里。"
+    },
+    "racket": {
+      "kicker": "你的球拍",
+      "sealedLine1": "你的卡",
+      "sealedLine2": "就在这包里",
+      "modelLine": "{model}。",
+      "solidChoice": "眼光不错。",
+      "addYoursLine1": "明年",
+      "addYoursLine2": "加上你的",
+      "hintSealed": "点一下卡包，撕开它",
+      "hintFlip": "点一下卡片翻面",
+      "hintFlipBack": "点一下翻回去",
+      "hintBack": "卡片背面",
+      "openPack": "撕开你的球拍卡包",
+      "flipToBack": "翻转卡片，看看你的球线",
+      "flipToFront": "翻回卡片正面，看你的球拍",
+      "specBalance": "平衡",
+      "specFlex": "中杆",
+      "specWeight": "重量",
+      "values": {
+        "balance": {
+          "headHeavy": "头重",
+          "even": "均衡",
+          "headLight": "头轻"
+        },
+        "flex": {
+          "stiff": "偏硬",
+          "medium": "适中",
+          "flexible": "偏软",
+          "extraStiff": "超硬",
+          "mediumStiff": "中偏硬"
+        },
+        "style": {
+          "power": "进攻",
+          "control": "控制",
+          "speed": "速度",
+          "allRound": "全能"
+        }
+      },
+      "strungWith": "所穿球线",
+      "tension": "磅数",
+      "lbs": "磅",
+      "strung": "穿线",
+      "times": "{n} 次",
+      "thisYear": "今年",
+      "ratingRepulsion": "弹性",
+      "ratingControl": "控球",
+      "ratingDurability": "耐打",
+      "ratingSound": "击球声",
+      "lastStrung": "上次穿线",
+      "lastStrungAt": "{date}，{club}",
+      "yourString": "你的球线",
+      "noStringTitle": "明年加上你的",
+      "noStringBody": "球线和磅数会写在卡片背面。",
+      "addString": "添加我的球线",
+      "ghostTitle": "你的卡会在这里",
+      "ghostBody": "告诉我们你用什么球拍，它就会变成你的卡。",
+      "addRacket": "添加我的球拍",
+      "packBrand": "%APP_SHORT% Replay",
+      "packName": "{name} 的球拍卡",
+      "packRibbon": "球拍卡",
+      "packSmall": "内含 1 张卡 · {club} · {season} 系列",
+      "tearToOpen": "✂ 从这里撕开 →",
+      "srRacket": "你的球拍：{racket}。",
+      "srString": "所穿球线：{string}。",
+      "srStringTension": "所穿球线：{string}，{tension} 磅。",
+      "srTimes": "今年穿线 {n} 次。",
+      "srLast": "上次穿线：{date}，{club}。"
+    },
+    "shuttles": {
+      "pileLabel": "俱乐部本季用掉的 {count} 个羽毛球堆成一堆",
+      "pileLabelMine": "俱乐部本季用掉的 {count} 个羽毛球堆成一堆，其中 {mine} 个是金色的",
+      "kicker": "{club} 本季用掉了",
+      "unit": "个羽毛球",
+      "tubes": "{tubes} 筒 · 每筒 12 个",
+      "tubesAtLeast": "约 {tubes} 筒 · 每筒 12 个",
+      "refKicker": "首尾相连排起来",
+      "metresUnit": "米",
+      "courts": "相当于 {courts} 个羽毛球场首尾相接",
+      "tickEnd": "{metres} 米",
+      "mine": "光你那 {mine} 个就有约 {metres} 米。",
+      "busiest": "最忙的一晚",
+      "busiestValue": "{tubes} 筒 · {date}",
+      "clubShuttle": "俱乐部用球"
+    },
+    "court": {
+      "askKicker": "你的球场",
+      "askLead": "{name}，你在球场的",
+      "askRule": "哪里称王？",
+      "askCourtLabel": "空的半场，每一段都标着问号",
+      "askHead": "点亮你的球场",
+      "askBody": "花两分钟给自己的技术打分。我们会告诉你在哪里称王，以及你 {year} 年的盲区。",
+      "askButton": "去做技术自评",
+      "courtLabel": "{name}的技术自评：前场 {front}，中场 {mid}，后场 {rear}（满分 5）",
+      "kicker": "你的球场，来自你的技术自评",
+      "lead": "{name}，你是",
+      "type": {
+        "net": "网前杀手",
+        "drive": "平抽机器",
+        "rear": "后场霸主",
+        "all": "全场型选手"
+      },
+      "zone": {
+        "front": "前场",
+        "mid": "中场",
+        "rear": "后场"
+      },
+      "zoneShot": {
+        "front": "网前",
+        "mid": "平抽",
+        "rear": "高远球"
+      },
+      "blindSpot": "你的盲区",
+      "betterLine": "你记录的比赛给你的评分，比你的自评更高。",
+      "betterGold": "你比自己想的更强。"
+    },
+    "sheet": {
+      "wrap": "{name}，这一季结束啦",
+      "season": "你的 {season} 赛季",
+      "kicker": "{club}{day, select, sun { · 周日夜} mon { · 周一夜} tue { · 周二夜} wed { · 周三夜} thu { · 周四夜} fri { · 周五夜} sat { · 周六夜} other {}}",
+      "heading": "赛季记分表",
+      "player": "球员",
+      "game": "你的打法",
+      "played": "{day, select, sun {打过的周日} mon {打过的周一} tue {打过的周二} wed {打过的周三} thu {打过的周四} fri {打过的周五} sat {打过的周六} other {打过的晚上}} · {count}",
+      "pinsLabel": "{count} 枚珐琅徽章，每打一晚一枚",
+      "more": "+{count}",
+      "hours": "场上小时数",
+      "regulars": "常一起打的",
+      "racket": "球拍",
+      "string": "球线 · 磅数",
+      "stringValue": "{string} · {lbs} 磅",
+      "stringOnly": "球线",
+      "next": "下一场",
+      "nextValue": "{date} · {time}",
+      "share": "分享我的一年",
+      "shareBrand": "%APP_SHORT% Replay",
+      "shareTitle": "{name}的 {season} 赛季",
+      "shareError": "图片没能生成，请再试一次。",
+      "previewLabel": "你的 Replay 图片",
+      "previewAlt": "{name}的 {season} 赛季记分表",
+      "previewHint": "长按图片即可保存。",
+      "previewDone": "完成"
+    },
+    "ready": {
+      "kicker": "{day, select, sun {在你的第一个周日之前} mon {在你的第一个周一之前} tue {在你的第一个周二之前} wed {在你的第一个周三之前} thu {在你的第一个周四之前} fri {在你的第一个周五之前} sat {在你的第一个周六之前} other {在下个赛季之前}}",
+      "title": "{name}，让明年的 Replay 更像你",
+      "body": "你刚看到的每一屏都来自这些信息。现在补上，{year} 年就能讲出你的故事。",
+      "bodyDone": "你刚看到的每一屏都已经填好。继续打球，{year} 年会讲出你的故事。",
+      "todo": {
+        "racket": {
+          "title": "添加你的球拍",
+          "sub": "它会成为你的球拍卡",
+          "cta": "添加"
+        },
+        "string": {
+          "title": "添加你的球线",
+          "sub": "球线和磅数会写在卡片背面",
+          "cta": "添加"
+        },
+        "skills": {
+          "title": "做一次技术自评",
+          "sub": "点亮你的球场，连盲区一起",
+          "cta": "2 分钟"
+        }
+      },
+      "allSet": "{year} 年，你已经准备好了。",
+      "pinLine": "{date} 那晚，你的第一枚羽毛球徽章就会钉上记分表。",
+      "signUp": "报名 {date}"
+    }
   }
 }

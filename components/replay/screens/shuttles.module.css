@@ -1,0 +1,111 @@
+/*
+ * Replay 5 · the club's year in shuttles (design canvas W5s).
+ * Every shuttle the club used falls from the top and piles up; when the pile
+ * has filled what it can, it steps back for a reference anyone can hold: nose
+ * to tail, how far they would reach, in courts. Positions are the board's own
+ * pixels (see ../replay.module.css).
+ */
+.root {
+  background:
+    radial-gradient(70% 40% at 50% 70%, rgba(74, 222, 128, 0.14), rgba(74, 222, 128, 0) 72%),
+    radial-gradient(60% 26% at 50% 4%, rgba(227, 179, 65, 0.14), rgba(227, 179, 65, 0) 70%),
+    radial-gradient(120% 80% at 50% 0%, #1b1b21 0%, #0b0b0e 60%, #050506 100%);
+}
+
+.pile { position: absolute; inset: 0; z-index: 1; }
+/* One cluster of a quarter row, drawn once and dropped whole. */
+.cluster {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  animation: replay-shuttles-fall 0.5s cubic-bezier(0.45, 0, 0.75, 0.6) both;
+}
+.glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 360px;
+  height: 640px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  animation: replay-shuttles-lit 1s ease-out both;
+}
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; z-index: 1; background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.55)); }
+.headBg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 215px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 8, 10, 0.92) 0%, rgba(8, 8, 10, 0.82) 62%, rgba(8, 8, 10, 0) 100%);
+}
+.dim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(6, 6, 8, 0.55) 0%, rgba(6, 6, 8, 0.9) 34%, rgba(6, 6, 8, 0.9) 100%);
+  animation: replay-shuttles-show 0.8s ease both;
+}
+
+.head { position: absolute; left: 24px; right: 24px; top: 52px; z-index: 3; }
+.countRow { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+.count { font-size: 64px; filter: drop-shadow(0 0 18px rgba(227, 179, 65, 0.3)); }
+/* The headline count rolls for as long as the shuttles fall. */
+.count > span > span { animation-duration: var(--roll, 1.6s); animation-timing-function: cubic-bezier(0.5, 0.1, 0.6, 1); }
+.unit { font-size: 24px; }
+.sub { font-size: 14px; font-weight: 600; color: #e9e2cf; margin-top: 4px; }
+
+.ref { position: absolute; left: 0; right: 0; top: 250px; z-index: 3; opacity: 0; animation: replay-shuttles-show 0.6s ease both; }
+.txt { padding: 0 24px; }
+.refKicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.metresRow { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+.metres { font-size: 58px; }
+.courtsLine { font-size: 19px; line-height: 1.25; margin-top: 6px; }
+
+.courts { display: block; width: 360px; height: 44px; margin-top: 18px; overflow: visible; }
+.court { opacity: 0; animation: replay-shuttles-show 0.3s ease both; }
+.court rect,
+.court line { fill: none; stroke: rgba(233, 226, 207, 0.5); stroke-width: 0.8; }
+.court rect { fill: rgba(18, 120, 64, 0.35); stroke: rgba(233, 226, 207, 0.75); }
+.court .net { stroke: #f6f1e3; stroke-width: 1.4; }
+.run,
+.mineRun { stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: replay-shuttles-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.run { stroke: #f6f1e3; stroke-width: 2.4; filter: drop-shadow(0 0 3px rgba(246, 241, 227, 0.6)); }
+.mineRun { stroke: #ffd660; stroke-width: 3.6; filter: drop-shadow(0 0 5px rgba(227, 179, 65, 0.9)); animation: replay-shuttles-draw 0.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.tick { font: 600 8.5px var(--font-sans); fill: #cfc6ad; }
+
+.mine { font-size: 13px; font-weight: 600; color: #ffd660; margin-top: 8px; opacity: 0; animation: replay-shuttles-show 0.5s ease both; }
+.chips { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 22px; opacity: 0; animation: replay-shuttles-show 0.5s ease both; }
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 233, 163, 0.16);
+  font-size: 12px;
+  font-weight: 600;
+  color: #e9e2cf;
+  white-space: nowrap;
+  max-width: 312px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip b { font-size: 9px; font-weight: 700; letter-spacing: 0.16em; color: #e3b341; text-transform: uppercase; }
+
+@keyframes replay-shuttles-fall {
+  0% { opacity: 1; transform: translateY(var(--fy)) rotate(var(--r)); }
+  100% { opacity: 1; transform: translateY(0) rotate(0); }
+}
+@keyframes replay-shuttles-lit {
+  0% { opacity: 0; }
+  40% { opacity: 1; }
+  100% { opacity: 0.75; }
+}
+@keyframes replay-shuttles-show { to { opacity: 1; } }
+@keyframes replay-shuttles-draw { to { stroke-dashoffset: 0; } }

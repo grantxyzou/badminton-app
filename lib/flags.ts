@@ -104,7 +104,7 @@ export const FLAGS: Record<FlagName, FlagMeta> = {
   },
   NEXT_PUBLIC_FLAG_REPLAY: {
     description:
-      'BPM Replay, each member\'s year on court as story screens (docs/plans/season-wrapped.md). On, Home shows the Replay card in the level card\'s place and GET /api/replay answers; off, the route 404s and Home is unchanged. Read on both sides: the route checks it so the season read cannot be reached with the card hidden.',
+      'The Replay, each member\'s year on court as story screens (docs/plans/season-wrapped.md). On, Home shows the Replay card in the level card\'s place and GET /api/replay answers; off, the route 404s and Home is unchanged. Read on both sides: the route checks it so the season read cannot be reached with the card hidden.',
     owner: 'grant',
     plannedRemoval: '2027-01-31',
     note: 'A seasonal feature: the Replay weeks run from mid-December into January. Retire the flag (keeping the code) once it has run one season, or delete the feature if the kill criterion fired.',

@@ -1,0 +1,244 @@
+/**
+ * BPM Replay's share picture (docs/plans/season-wrapped.md): the season score
+ * sheet as a 9:16 story, 1080 × 1920, drawn on a canvas for
+ * `shareOrSaveImage` (lib/shareImage.ts) to hand to the share sheet.
+ *
+ * It carries ONLY the member's own lines — their name, their nights as enamel
+ * shuttle pins, their hours, their game, their racket and string. Never a
+ * regular's name (the person did not agree to be on someone else's story),
+ * never money. The sheet decides the words; this file only draws what it is
+ * handed, so a fact it is not given cannot reach the picture.
+ *
+ * Colours are literal on purpose, as in lib/setupShareCanvas.ts: the picture
+ * leaves the app, and a CSS custom property means nothing to a 2D context.
+ */
+
+export interface ReplayShareRow {
+  label: string;
+  value: string;
+}
+
+export interface ReplayShareContent {
+  /** "BPM REPLAY", beside the bird. */
+  brand: string;
+  /** "BPM Core · Thursday nights". */
+  kicker: string;
+  /** "Lin's 2026 season". */
+  title: string;
+  /** "Season score sheet", the sheet's own heading. */
+  heading: string;
+  /** "Thursdays played · 31". */
+  pinsLabel: string;
+  /** Nights played: one pin each, up to the grid's room. */
+  pins: number;
+  /** The sheet's other lines, already in words; an unknown one is left out by the caller. */
+  rows: ReplayShareRow[];
+  /** The stamp's lines: the club and the year. */
+  seal: [string, string];
+}
+
+export interface ReplayShareArt {
+  pin: CanvasImageSource | null;
+  bird: CanvasImageSource | null;
+}
+
+// eslint-disable-next-line no-restricted-syntax -- canvas pixels: var() does not resolve in a 2D context, and the PNG leaves the app. One line, so the exemption covers exactly this palette (the Replay's own gold-on-ink).
+const INK = { night: '#0b0b0e', deep: '#050506', top: '#1b1b21', gold: '#e3b341', goldLight: '#ffe9a3', goldWash: 'rgba(227,179,65,0.18)', goldClear: 'rgba(227,179,65,0)', paper: '#f8f2e2', paperShade: '#efe5cb', ink: '#1c1a14', inkSoft: '#7d6f4f', pen: '#1d3f8f', rule: 'rgba(28,26,20,0.3)', felt: '#1d6b3f', feltDeep: '#0f3f23', text: '#f6f1e3', muted: '#cfc6ad', shadow: 'rgba(0,0,0,0.45)', sealDeep: '#a87400', sealInk: '#5a3d00' } as const;
+
+/** The frame in layout units; exported at `SCALE`. */
+export const REPLAY_SHARE_W = 360;
+export const REPLAY_SHARE_H = 640;
+const SCALE = 3;
+/** Story apps draw their own controls over the top and bottom of the frame. */
+const SAFE_TOP = 78;
+const SHEET_X = 22;
+const SHEET_W = REPLAY_SHARE_W - SHEET_X * 2;
+const MAX_PINS = 60;
+
+interface Faces {
+  display: string;
+  sans: string;
+}
+const FALLBACK: Faces = {
+  display: "'Space Grotesk', 'IBM Plex Sans', -apple-system, sans-serif",
+  sans: "'IBM Plex Sans', -apple-system, sans-serif",
+};
+/** next/font serves the faces under generated names; the type tokens on <html> carry them. */
+function readFaces(): Faces {
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return FALLBACK;
+  const css = getComputedStyle(document.documentElement);
+  const read = (name: string, fallback: string) => css.getPropertyValue(name).replace(/\s+/g, ' ').trim() || fallback;
+  return { display: read('--font-display', FALLBACK.display), sans: read('--font-sans', FALLBACK.sans) };
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** One line no wider than `max`, shortened with an ellipsis past it. */
+function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
+  if (ctx.measureText(text).width <= max) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
+  return `${t.trimEnd()}…`;
+}
+
+/** Pins per row and their size, for how many nights there are to pin. */
+export function pinGrid(n: number): { cols: number; cell: number; shown: number; rows: number } {
+  const shown = Math.min(n, MAX_PINS);
+  const cols = shown <= 32 ? 8 : 10;
+  const cell = (SHEET_W - 32 - 16) / cols;
+  return { cols, cell, shown, rows: Math.ceil(shown / cols) };
+}
+
+/** Draws the share picture onto `canvas`, sized 1080 × 1920. */
+export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent, art: ReplayShareArt): void {
+  canvas.width = REPLAY_SHARE_W * SCALE;
+  canvas.height = REPLAY_SHARE_H * SCALE;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const F = readFaces();
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+
+  // The ground: ink, warmed by a gold glow behind the sheet.
+  const ground = ctx.createLinearGradient(0, 0, 0, REPLAY_SHARE_H);
+  ground.addColorStop(0, INK.top);
+  ground.addColorStop(0.6, INK.night);
+  ground.addColorStop(1, INK.deep);
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, REPLAY_SHARE_W, REPLAY_SHARE_H);
+  const glow = ctx.createRadialGradient(180, 330, 10, 180, 330, 260);
+  glow.addColorStop(0, INK.goldWash);
+  glow.addColorStop(1, INK.goldClear);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, REPLAY_SHARE_W, REPLAY_SHARE_H);
+
+  // The brand: the bird alone, and the words beside it.
+  let y = SAFE_TOP;
+  if (art.bird) ctx.drawImage(art.bird, SHEET_X, y - 15, 20, 20);
+  ctx.fillStyle = INK.gold;
+  ctx.font = `700 10px ${F.sans}`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(c.brand.toUpperCase().split('').join(String.fromCharCode(8202)), SHEET_X + 26, y);
+
+  y += 40;
+  ctx.fillStyle = INK.text;
+  ctx.font = `700 30px ${F.display}`;
+  ctx.fillText(fit(ctx, c.title, REPLAY_SHARE_W - SHEET_X * 2), SHEET_X, y);
+
+  // The sheet.
+  const grid = pinGrid(c.pins);
+  const rowH = 46;
+  const rowsH = Math.ceil(c.rows.length / 2) * rowH;
+  const feltH = grid.rows > 0 ? grid.rows * grid.cell + 16 : 0;
+  const top = y + 24;
+  const sheetH = 64 + (grid.rows > 0 ? 20 + feltH + 12 : 0) + rowsH + 20;
+  ctx.save();
+  ctx.shadowColor = INK.shadow;
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 8;
+  const paper = ctx.createLinearGradient(0, top, 0, top + sheetH);
+  paper.addColorStop(0, INK.paper);
+  paper.addColorStop(1, INK.paperShade);
+  ctx.fillStyle = paper;
+  roundRect(ctx, SHEET_X, top, SHEET_W, sheetH, 6);
+  ctx.fill();
+  ctx.restore();
+
+  const x0 = SHEET_X + 16;
+  const inner = SHEET_W - 32;
+  let sy = top + 22;
+  ctx.fillStyle = INK.inkSoft;
+  ctx.font = `700 8.5px ${F.sans}`;
+  ctx.fillText(fit(ctx, c.kicker.toUpperCase(), inner), x0, sy);
+  sy += 24;
+  ctx.fillStyle = INK.ink;
+  ctx.font = `700 20px ${F.display}`;
+  const year = c.seal[1];
+  const yearW = ctx.measureText(year).width;
+  ctx.fillText(fit(ctx, c.heading, inner - yearW - 12), x0, sy);
+  ctx.fillText(year, x0 + inner - yearW, sy);
+  ctx.fillRect(x0, sy + 9, inner, 1);
+  ctx.fillRect(x0, sy + 12, inner, 1);
+  sy += 18;
+
+  if (grid.rows > 0) {
+    sy += 18;
+    ctx.fillStyle = INK.inkSoft;
+    ctx.font = `700 8.5px ${F.sans}`;
+    ctx.fillText(fit(ctx, c.pinsLabel.toUpperCase(), inner), x0, sy);
+    sy += 6;
+    const felt = ctx.createLinearGradient(0, sy, 0, sy + feltH);
+    felt.addColorStop(0, INK.felt);
+    felt.addColorStop(1, INK.feltDeep);
+    ctx.fillStyle = felt;
+    roundRect(ctx, x0, sy, inner, feltH, 8);
+    ctx.fill();
+    if (art.pin) {
+      const pw = grid.cell * 0.9;
+      const ph = pw * (222 / 240);
+      for (let i = 0; i < grid.shown; i++) {
+        const cx = x0 + 8 + (i % grid.cols) * grid.cell + grid.cell / 2;
+        const cy = sy + 8 + Math.floor(i / grid.cols) * grid.cell + grid.cell / 2;
+        const tilt = (((i * 37) % 29) - 14) * (Math.PI / 180);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(tilt);
+        ctx.shadowColor = INK.shadow;
+        ctx.shadowBlur = 2;
+        ctx.shadowOffsetY = 1.5;
+        ctx.drawImage(art.pin, -pw / 2, -ph / 2, pw, ph);
+        ctx.restore();
+      }
+    }
+    sy += feltH + 12;
+  }
+
+  // The rest, two to a line, each a label over a handwritten value.
+  const colW = (inner - 14) / 2;
+  c.rows.forEach((row, i) => {
+    const cx = x0 + (i % 2) * (colW + 14);
+    const cy = sy + Math.floor(i / 2) * rowH;
+    ctx.fillStyle = INK.inkSoft;
+    ctx.font = `700 8.5px ${F.sans}`;
+    ctx.fillText(fit(ctx, row.label.toUpperCase(), colW), cx, cy + 12);
+    ctx.fillStyle = INK.pen;
+    ctx.font = `700 18px ${F.display}`;
+    ctx.fillText(fit(ctx, row.value, colW), cx, cy + 34);
+    ctx.fillStyle = INK.rule;
+    ctx.fillRect(cx, cy + 41, colW, 1);
+  });
+
+  // The stamp, under the sheet's corner: the bird, the club and the year.
+  const sealX = SHEET_X + SHEET_W - 40;
+  const sealY = top + sheetH - 6;
+  ctx.save();
+  ctx.translate(sealX, sealY);
+  ctx.rotate((-12 * Math.PI) / 180);
+  const seal = ctx.createRadialGradient(-10, -12, 4, 0, 0, 34);
+  seal.addColorStop(0, INK.goldLight);
+  seal.addColorStop(0.45, INK.gold);
+  seal.addColorStop(1, INK.sealDeep);
+  ctx.fillStyle = seal;
+  ctx.shadowColor = INK.shadow;
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowColor = INK.goldClear;
+  if (art.bird) ctx.drawImage(art.bird, -10, -24, 20, 20);
+  ctx.fillStyle = INK.sealInk;
+  ctx.textAlign = 'center';
+  ctx.font = `700 7px ${F.sans}`;
+  ctx.fillText(fit(ctx, c.seal[0].toUpperCase(), 54), 0, 8);
+  ctx.fillText(c.seal[1], 0, 18);
+  ctx.restore();
+  ctx.textAlign = 'left';
+}

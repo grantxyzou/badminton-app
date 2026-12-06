@@ -1,0 +1,123 @@
+/* Screen 2 · Hours, around the globe (the design canvas's W2, and X2 for no hours yet). */
+.root {
+  background:
+    radial-gradient(95% 34% at 50% 74%, rgba(255, 162, 87, 0.34), rgba(255, 162, 87, 0) 72%),
+    radial-gradient(60% 28% at 88% 4%, rgba(227, 179, 65, 0.16), rgba(227, 179, 65, 0) 70%),
+    radial-gradient(120% 80% at 50% 0%, #1b1b21 0%, #0b0b0e 60%, #050506 100%);
+}
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff6d0;
+  box-shadow: 0 0 4px rgba(255, 233, 163, 0.9);
+  animation: replay-hours-twinkle 3.4s ease-in-out 4;
+}
+.starBig { width: 3px; height: 3px; }
+@keyframes replay-hours-twinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.copy { position: absolute; left: 24px; right: 24px; top: 50px; z-index: 1; }
+.fade { opacity: 0; animation: replay-hours-fade 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.fadeQuick { opacity: 0; animation: replay-hours-fade 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes replay-hours-fade {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.played { font-size: 24px; line-height: 1.1; margin-top: 18px; }
+.numRow { display: flex; align-items: flex-end; gap: 12px; margin-top: 6px; }
+.num {
+  font-size: 112px;
+  line-height: 0.82;
+  filter: drop-shadow(0 2px 0 rgba(120, 80, 0, 0.6)) drop-shadow(0 0 26px rgba(227, 179, 65, 0.3));
+}
+.unit { font-size: 26px; line-height: 1.02; padding-bottom: 6px; }
+.flight { margin-top: 18px; font-size: 19px; line-height: 1.25; }
+
+.globe { position: absolute; left: 0; top: 300px; width: 360px; height: 360px; }
+.stack { position: absolute; inset: 0; animation: replay-hours-float 7s ease-in-out 2; }
+.stack img { position: absolute; left: 0; top: 0; width: 360px; height: 360px; display: block; }
+.clouds { transform-origin: 180px 252px; animation: replay-hours-drift 22s ease-in-out 1 alternate; }
+@keyframes replay-hours-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes replay-hours-drift {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+
+.loop { position: absolute; left: 0; top: 0; width: 360px; height: 360px; overflow: visible; fill: none; }
+.loop path {
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: replay-hours-draw 0.45s cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.glow { stroke: rgba(74, 222, 128, 0.45); stroke-width: 9; filter: blur(4px); }
+.line { stroke: #7dffa8; stroke-width: 2.6; }
+@keyframes replay-hours-draw { to { stroke-dashoffset: 0; } }
+
+.jet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 0 6px rgba(255, 233, 163, 0.85)) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5));
+  offset-rotate: auto;
+  offset-distance: 0%;
+  opacity: 0;
+  animation: replay-hours-leg 0.45s cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+.jet svg { display: block; }
+@keyframes replay-hours-leg {
+  0% { offset-distance: 0%; opacity: 1; }
+  92% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+.fus0 { stop-color: #ffffff; }
+.fus1 { stop-color: #e9e6dc; }
+.fus2 { stop-color: #a9a597; }
+.wng0 { stop-color: #cfcabb; }
+.wng1 { stop-color: #f6f3ea; }
+.engine { fill: #6d6a62; }
+.window { fill: #2b3440; }
+.stripe { stroke: #e3b341; }
+
+.dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: #fff6d0;
+  box-shadow: 0 0 0 3px rgba(227, 179, 65, 0.35), 0 0 12px 3px rgba(255, 214, 96, 0.8);
+  opacity: 0;
+  animation: replay-hours-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.pin {
+  position: absolute;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(14, 14, 18, 0.82);
+  color: #ffe9a3;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(227, 179, 65, 0.5), 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+.pinPop { opacity: 0; animation: replay-hours-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes replay-hours-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* X2 · no hours yet */
+.emptyTitle { font-size: 44px; line-height: 1.02; margin-top: 16px; }
+.emptyBody { font-size: 17px; line-height: 1.4; font-weight: 600; margin-top: 14px; color: #e9d9a8; }
+.ghost { width: 360px; height: 360px; display: block; }
