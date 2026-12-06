@@ -8,7 +8,7 @@ import { useBodyScrollLock } from '@/components/BottomSheet/useBodyScrollLock';
 import { useFocusTrap } from '@/components/BottomSheet/useFocusTrap';
 import { recordEngagement } from '@/lib/engagement';
 import type { ReplayData } from '@/lib/replaySeason';
-import { replayScreens, SCREEN_MS, HANDS_ON } from './screens';
+import { replayScreens, screenMs, HANDS_ON } from './screens';
 import { useReplayShare } from './useReplayShare';
 import type { ScreenKey, ScreenProps } from './types';
 import StartScreen from './screens/StartScreen';
@@ -113,7 +113,7 @@ export default function ReplayStory({
   }, [onClose, next, prev]);
 
   const key = keys[at];
-  const ms = SCREEN_MS[key];
+  const ms = screenMs(key, data);
   const timed = ms !== null && !reduced;
   // Sharing holds the story still: the share sheet covers it, and the picture
   // is of the screen the member chose.

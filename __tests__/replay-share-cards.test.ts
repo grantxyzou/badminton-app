@@ -86,6 +86,17 @@ describe.each(['en', 'zh-CN'] as const)('Replay share pictures (%s)', (locale) =
   });
 });
 
+describe('the racket picture with several strings', () => {
+  const t = tFor('en');
+  const str = (label: string, extra: object = {}) => ({ catalogId: null, label, tensionLbs: 26, times: 2, lastStrungAt: null, inRacket: false, ratings: { repulsion: null, control: null, durability: null, sound: null }, ...extra });
+  it('has a row per string, the one in the racket first, at most four', () => {
+    const racket = { ...full.racket!, strings: [str('Yonex Aerobite', { inRacket: true, times: 0, tensionLbs: 28 }), str('Yonex BG80'), str('A'), str('B'), str('C')] };
+    const rows = factCard('racket', { ...full, racket }, t, 'en')!.rows!;
+    expect(rows.map((r) => r.label)).toEqual(['Yonex Aerobite', 'Yonex BG80', 'A', 'B']);
+    expect(words(rows)).not.toMatch(/replay\./);
+  });
+});
+
 describe('Chinese wording', () => {
   const t = tFor('zh-CN');
   it('the hours unit joins without a space, and the strung count reads in Chinese order', () => {

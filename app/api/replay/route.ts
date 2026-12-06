@@ -13,6 +13,8 @@ import { activeRacket, currentString, stringOn } from '@/lib/activeRacket';
 import { normalizeBirdUsages, splitBirdDocs, totalTubes, type BirdDoc } from '@/lib/birdUsages';
 import { strungAtOf } from '@/lib/stringStockMath';
 import { lastStrungFromJobs } from '@/lib/restring';
+import { readStringCatalog } from '@/lib/stringStock';
+import { catalogStringIndex, seasonStrings } from '@/lib/replayStrings';
 import { getCanonicalLevel } from '@/lib/levelStore';
 import { normalizeStatsPrivacy, isComparisonRevealed } from '@/lib/statsPrivacy';
 import {
@@ -28,6 +30,7 @@ import {
   vancouverYear,
   type ReplayData,
   type ReplayRacket,
+  type ReplayString,
   type SeasonRow,
   type SeasonSession,
   type Regular,
@@ -183,8 +186,9 @@ async function racketRead(memberId: string, groupId: string, season: number): Pr
 
     let strungThisSeason = 0;
     let lastStrungAt: string | null = null;
+    let jobs: StringingJob[] = [];
     try {
-      const jobs = (
+      jobs = (
         await groupScope(groupId).query<StringingJob>('stringingJobs', {
           where: 'c.memberId = @memberId',
           params: [{ name: '@memberId', value: memberId }],
@@ -223,9 +227,24 @@ async function racketRead(memberId: string, groupId: string, season: number): Pr
         : null,
       strungThisSeason,
       lastStrungAt,
+      strings: await stringsOfSeason(jobs, season, str),
     };
   } catch {
     return null;
+  }
+}
+
+/** One card per string the member played this season; the pack keeps its racket card if the catalog cannot be read. */
+async function stringsOfSeason(
+  jobs: StringingJob[],
+  season: number,
+  str: { catalogId?: string | null; label: string; tensionLbs?: number | null } | null | undefined,
+): Promise<ReplayString[]> {
+  try {
+    const byId = await readStringCatalog();
+    return seasonStrings(jobs, season, str ?? null, { byId, byName: catalogStringIndex(byId.values()) });
+  } catch {
+    return seasonStrings(jobs, season, str ?? null, { byId: new Map(), byName: new Map() });
   }
 }
 

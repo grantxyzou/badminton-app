@@ -1,4 +1,4 @@
-import type { ReplayData } from '@/lib/replaySeason';
+import type { ReplayData, ReplayRacket, ReplayString } from '@/lib/replaySeason';
 import type { ScreenKey } from './types';
 
 /**
@@ -17,6 +17,42 @@ export const SCREEN_MS: Record<ScreenKey, number | null> = {
   sheet: null,
   ready: null,
 };
+
+/** Each card past the first two in the racket pack buys this much more time. */
+export const EXTRA_CARD_MS = 3000;
+
+/**
+ * The strings in the racket pack, one card each: the season's, or the string
+ * in the racket now when the server sent no list (a response from before the
+ * list existed).
+ */
+export function deckStrings(r: ReplayRacket): ReplayString[] {
+  if (r.strings && r.strings.length > 0) return r.strings;
+  if (!r.string) return [];
+  return [
+    {
+      catalogId: r.string.catalogId,
+      label: r.string.label,
+      tensionLbs: r.string.tensionLbs,
+      times: r.strungThisSeason,
+      lastStrungAt: r.lastStrungAt,
+      inRacket: true,
+      ratings: r.string.ratings,
+    },
+  ];
+}
+
+/** The cards in the racket pack: the racket, then a string each (or the card asking for one). */
+export function packSize(r: ReplayRacket): number {
+  return 1 + Math.max(1, deckStrings(r).length);
+}
+
+/** How long a screen plays for this member: the racket's grows with its pack. */
+export function screenMs(key: ScreenKey, data: ReplayData): number | null {
+  const ms = SCREEN_MS[key];
+  if (key !== 'racket' || ms === null || !data.racket) return ms;
+  return ms + Math.max(0, packSize(data.racket) - 2) * EXTRA_CARD_MS;
+}
 
 /**
  * Screens a member works with by hand (the racket's pack and card). The story
