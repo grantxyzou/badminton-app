@@ -39,6 +39,7 @@ No member has asked for this. It is Grant's idea.
 - **2026-12-04 — The icon is the bird.** Grant, on the design canvas: *"Just the bird is fine. Document that whenever we need an icon."* Every Wrapped screen's brand row and the score sheet's seal use `public/brand/launch/shuttle.png` alone. The rule for the whole app is in `.claude/rules/design-system.md`, and `ShuttleIcon` now draws the bird too (Grant: *"switch to the bird"*).
 - **2026-12-04 — Hours are a lap of the world, not a trip to one city.** The first draft said "Vancouver to Hong Kong and back, twice"; Grant asked why Hong Kong, and it had no answer beyond a guess about members' travel. A lap around the globe needs no tie to any place.
 - **2026-12-04 — Sessions are counted in enamel shuttle pins.** One gold-rimmed enamel pin of the bird per Thursday played, pressed into court-green felt on the closing score sheet. Grant: *"These pins are amazing."*
+- **2026-12-06 — The club's shuttles get a screen of their own.** Grant: *"Can we add birds data like total use, etc? group data."* Screen 5 shows the club's whole season in shuttles (total, tubes, how often a fresh one came out, the busiest night, the shuttle the club bought most) and lights the member's own share in gold inside it. No money: tubes and shuttles only, never what they cost.
 
 ## Shape (proposed, not built)
 
@@ -54,6 +55,7 @@ Sample numbers. A screen with no data for this member is skipped, never shown as
 | Thursday nights | "31 Thursday nights. While Vancouver rained, you played." | the same sessions, counted |
 | Points played | "1,820 points played, more than the 1,776 stairs of the CN Tower." (or a share of the Grouse Grind's 2,830 steps) | `gameResults`: the sum of both scores in every game the member played |
 | Shuttles | "You went through about 56 shuttles, 4½ tubes' worth." | each attended session's pooled tubes (`lib/birdUsages.ts`) × 12 ÷ that session's players |
+| The club's shuttles | "BPM Core went through 936 shuttles: 78 tubes, opened one Thursday at a time. A fresh shuttle every 6 minutes, all year." Chips: "Busiest night · 3 tubes · Mar 12", "The club's shuttle · Victor Master No.3". The member's share (the row above) is lit in gold inside the club's pile. | the group's 2026 sessions (`groupScope`): pooled tubes summed (`normalizeBirdUsages`) × 12; minutes per shuttle = the same sessions' start to `endDatetime` ÷ shuttles; busiest night = the session with the most tubes; the club's shuttle = the `BirdPurchase.name` with the most tubes bought in 2026 (pooled usage is not tied to a purchase, so this is most bought, not most used). Sessions with no tubes logged make the total "about" (rule below) |
 | Strings | "You broke 4 strings. The stringer knows you by name." / "26 lbs, every time." | `stringingJobs` for the member |
 | Then and now | "Level 4.2 → 5.0 since June." | level check-ins (`assessments`), first and latest of the season |
 | Brought friends | "You brought 3 friends to their first BPM night." | plus-ones (`lib/plusOne.ts`) |
