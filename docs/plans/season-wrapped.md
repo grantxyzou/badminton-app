@@ -1,7 +1,7 @@
 # Season wrapped: every member's year in story screens
 
 **Track:** North Star — between-session engagement (ROADMAP §LOCKED); the share-card pipeline the Set-up card already built (`equipment-setup-card.md`).
-**Status:** in-flight — building since 2026-12-06 behind `NEXT_PUBLIC_FLAG_REPLAY` (off in production until Grant turns it on).
+**Status:** in-flight — built in #1071; `NEXT_PUBLIC_FLAG_REPLAY` ON in production since 2026-12-06 (Grant: "Turn it on").
 **Review on:** 2026-12-16 — is it being built for this year end? If yes: of 2026's sessions, how many have tubes logged and how many members logged at least one game (both decide which screens can ship)? If no: push to the next season end.
 
 ## Problem

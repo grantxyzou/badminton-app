@@ -149,10 +149,11 @@ jobs:
           # (Google in Chrome, Apple in Safari); legal.privacy does not say so
           # yet. Back out by setting 'false'.
           NEXT_PUBLIC_FLAG_VOICE_SCORE: 'true'
-          # BPM Replay, the year-end story (docs/plans/season-wrapped.md). OFF
-          # until Grant turns it on for the Replay weeks: flip to 'true' and
-          # press Run workflow.
-          NEXT_PUBLIC_FLAG_REPLAY: 'false'
+          # BPM Replay, the year-end story (docs/plans/season-wrapped.md). ON
+          # since 2026-12-06 (Grant: "Turn it on"). The card shows only in the
+          # Replay weeks (December and January) whatever this says. Back out by
+          # setting 'false' and pressing Run workflow.
+          NEXT_PUBLIC_FLAG_REPLAY: 'true'
           # NOT a secret: the browser needs it for
           # pushManager.subscribe({ applicationServerKey }). It must live HERE
           # and not only in Azure App Settings, because NEXT_PUBLIC_* is inlined
