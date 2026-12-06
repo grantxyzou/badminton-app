@@ -1,7 +1,7 @@
 # Season wrapped: every member's year in story screens
 
 **Track:** North Star — between-session engagement (ROADMAP §LOCKED); the share-card pipeline the Set-up card already built (`equipment-setup-card.md`).
-**Status:** intent — content decided by Grant on 2026-12-03; nothing built.
+**Status:** in-flight — building since 2026-12-06 behind `NEXT_PUBLIC_FLAG_REPLAY` (off in production until Grant turns it on).
 **Review on:** 2026-12-16 — is it being built for this year end? If yes: of 2026's sessions, how many have tubes logged and how many members logged at least one game (both decide which screens can ship)? If no: push to the next season end.
 
 ## Problem
@@ -44,9 +44,32 @@ No member has asked for this. It is Grant's idea.
 - **2026-12-06 — Screen 4 is the card pack after all.** Grant, after seeing the stringing reveal built: *"I like the card pack actually."* The member tears open a sealed foil pack and their racket card is inside. The stringing reveal stays on the design canvas as the other way in, not in the Replay.
 - **2026-12-06 — The way in is a Replay card on Home.** Of two options (the date tile flips over, or a card in place of the level card), Grant picked the card: *"B then tapping would connect with the shooting shuttle perfectly."* For the Replay weeks the level card makes way for "Your year on court is ready" with the bird on it. Tapping it opens screen 1 around that same bird, which rewinds back along its shot and then plays it forward and lands. Gold on Home breaks its "green marks only the main action" rule on purpose, only for those weeks.
 - **2026-12-06 — Hours are a flight from Vancouver to New York, the same for everyone.** This reverses 2026-12-04's lap of the world. Grant first asked for *"Vancouver to cities that people are from"*. The app does not know where anyone is from, so he settled it: *"just do like NYC for everyone then."* "58 hours: Vancouver to New York and back, five times." YVR–JFK is scheduled near 5 h east and 5 h 45 west, so about 5½ h a leg. No new Profile field.
+- **2026-12-06 — Two lines leave the story.** Grant, on the canvas: on screen 2, *"remove the About 5 1/2 string"* (the line ends on "Five times."); on the club's shuttles, *"remove"* of "The gold ones are yours: about 56." The gold shuttles stay in the pile, and the yardstick still names the member's own share.
+- **2026-12-06 — Built as the canvas has it, with these choices made in building** (Grant: *"build it"*):
+  - The read is `GET /api/replay` and the maths `lib/replaySeason.ts`, not the `stats/season` / `seasonWrapped.ts` names below; the route answers only the caller's own year (no `?name=`), and 404s with the flag off.
+  - The Replay weeks are December 1 to January 31, Vancouver time: December shows this year, January last year. Outside them the Home card stays the level card and `/api/replay` is never read.
+  - A regular is named only when that member is active and has club comparison revealed, read on the server; the screen shows at most two, from the first twelve people the member was on court with most.
+  - Your court splits the six check-in skills into thirds: front (net play, serves and returns), mid (drives), rear (clears and lifts, smashes, drops). Each third is its skills' average to the half point. The type is the strongest third (Net Rusher, Drive Machine, Back-Court Boss), or All-Court Player when the thirds sit within half a point; the blind spot line shows only when the level read says the member is better than they think.
+  - The two events are `wrapped_opened` (each open of the story) and `wrapped_shared` (a share confirmed or the picture saved), counted by Slice-0 as events and members, which is what the kill criterion divides.
+  - A screen the member has nothing for shows its "add yours for next year" side, as designed (hours, regulars, racket, string, check-in); the club's shuttles screen, which has no such side, is left out when no tubes were logged. A member with something to set up ends on "Make next year's Replay yours".
 - **2026-12-06 — The club's shuttles fall and fill the screen, then get a yardstick.** Grant: *"drop birds from top to fill up the page then do like a common reference."* All of the season's shuttles drop and pile up, with the member's share in gold. Then: nose to tail they would reach 80 m, six courts end to end (a shuttle is about 8.5 cm, a court 13.4 m).
 
-## Shape (proposed, not built)
+## Shape
+
+### What is built (2026-12-06)
+
+| Piece | Where |
+|---|---|
+| The flag, off in production | `NEXT_PUBLIC_FLAG_REPLAY` (`lib/flags.ts`, both workflows) |
+| The season read, the caller's own year in the caller's club | `GET /api/replay`; maths in `lib/replaySeason.ts`; `__tests__/replay-season.test.ts`, `__tests__/group-replay.test.ts` |
+| The story: eight screens, tap on and back, hold to pause, the bar's own animation is the clock | `components/replay/` (`ReplayStory.tsx`, `screens.ts`, `screens/*`) |
+| The door: the Replay card in the level card's slot, at its height | `components/home/ReplayLead.tsx` |
+| The card to share, drawn on the phone | `screens/SheetScreen.tsx` with `lib/shareImage.ts` |
+| The beacons | `wrapped_opened`, `wrapped_shared` in `lib/events.ts`, read by `app/api/admin/slice0/route.ts` |
+
+Not built yet: the rewind from the Home card into screen 1 (the story opens on screen 1 directly), the per-line on/off before sharing, and every screen in the tables below that the canvas did not draw (points, rivalries, awards).
+
+### The first proposal (2026-12-03)
 
 ### The screens
 
@@ -56,7 +79,7 @@ Sample numbers. A screen with no data for this member is skipped, never shown as
 
 | Screen | Sample copy | Built from |
 |---|---|---|
-| Hours on court | "58 hours on court. That's Vancouver to New York and back. Five times. About 5½ hours each way, with 3 to spare." (YVR–JFK scheduled times, about 5½ h a leg) | sessions attended (not waitlisted, not removed) × each session's start to `endDatetime` (optional on legacy sessions: skip those) |
+| Hours on court | "58 hours on court. That's Vancouver to New York and back. Five times." (YVR–JFK scheduled times, about 5½ h a leg) | sessions attended (not waitlisted, not removed) × each session's start to `endDatetime` (optional on legacy sessions: skip those) |
 | Thursday nights | "31 Thursday nights. While Vancouver rained, you played." | the same sessions, counted |
 | Points played | "1,820 points played, more than the 1,776 stairs of the CN Tower." (or a share of the Grouse Grind's 2,830 steps) | `gameResults`: the sum of both scores in every game the member played |
 | Shuttles | "You went through about 56 shuttles, 4½ tubes' worth." | each attended session's pooled tubes (`lib/birdUsages.ts`) × 12 ÷ that session's players |

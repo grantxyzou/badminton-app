@@ -543,6 +543,10 @@ function seedDevMetricsHistory(now: Date) {
       groupId: BPM_GROUP_ID,
       title: 'Thursday Badminton',
       datetime,
+      // Two hours on court and the night's tubes, so BPM Replay has hours and
+      // the club's shuttles to draw (docs/plans/season-wrapped.md).
+      endDatetime: new Date(at.getTime() + 2 * 60 * 60 * 1000).toISOString(),
+      birdUsages: [{ purchaseId: 'dev-history-shuttles', purchaseName: 'Victor Master No.3', tubes: 2 + (w % 2), costPerTube: 30, totalBirdCost: 30 * (2 + (w % 2)) }],
       deadline: new Date(at.getTime() - DAY).toISOString(),
       courts: 2,
       costPerCourt: 60,
@@ -578,6 +582,12 @@ function seedDevMetricsHistory(now: Date) {
           : {}),
       });
     });
+  }
+  // Two regulars who said yes to being named beside a club-mate, so BPM
+  // Replay's "Your regulars" has names to show; the rest never answered.
+  for (const name of ['Viktor', 'Carolina']) {
+    const m = mockStore.members?.find((x) => x.id === `dev-member-${name.toLowerCase()}`);
+    if (m && !m.statsPrivacy) m.statsPrivacy = { clubComparison: true, promptedAt: now.toISOString() };
   }
   // Two of Lin's rackets: one strung and paid for five weeks ago, one ready
   // and owed now, so Account balance has a stringing line and a second series.

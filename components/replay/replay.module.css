@@ -1,0 +1,205 @@
+/*
+ * BPM Replay, the shared stage (docs/plans/season-wrapped.md).
+ *
+ * The story is drawn at 360 × 640, the size every board on the design canvas
+ * was drawn at, and the whole stage is scaled to the phone (ReplayStory sets
+ * --replay-scale). So the positions below are the boards' own pixels, not
+ * layout: they are art, like the canvas palettes in lib/setupShareCanvas.ts,
+ * and live here rather than in globals.css because nothing else uses them and
+ * they load only with the story's own chunk.
+ *
+ * Gold is the Replay's colour. Home's "green marks only the main action" rule
+ * is broken here on purpose, for the Replay weeks only (the plan's decisions).
+ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #050506;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.stage {
+  position: relative;
+  width: 360px;
+  height: 640px;
+  flex: none;
+  transform: scale(var(--replay-scale, 1));
+  transform-origin: 50% 50%;
+}
+
+.close {
+  position: absolute;
+  right: 6px;
+  top: 30px;
+  z-index: 8;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: rgba(246, 241, 227, 0.8);
+  font-size: 22px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+/* Every screen is one of these. */
+.yx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  color: #f6f1e3;
+}
+.yx * { box-sizing: border-box; }
+
+.paused,
+.paused *,
+.paused *::before,
+.paused *::after { animation-play-state: paused !important; }
+
+.kicker { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; color: #e3b341; }
+.disp { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.03em; }
+.foil {
+  background: linear-gradient(100deg, #fff1b8, #e3b341 35%, #fff6d0 55%, #c8921b 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.vig {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(130% 95% at 50% 42%, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.62) 100%);
+}
+.in { opacity: 0; animation: replay-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes replay-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The progress row and the brand under it. */
+.bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 12px;
+  display: grid;
+  gap: 4px;
+  z-index: 5;
+}
+.seg {
+  position: relative;
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(246, 241, 227, 0.18);
+}
+.segOn { background: linear-gradient(90deg, #c8921b, #ffe9a3); box-shadow: 0 0 6px rgba(227, 179, 65, 0.5); }
+.fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #c8921b, #ffe9a3);
+  box-shadow: 0 0 6px rgba(227, 179, 65, 0.5);
+}
+.fillRun { width: 0; animation: replay-fill var(--replay-ms) linear forwards; }
+@keyframes replay-fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.brand {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 23px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: rgba(227, 179, 65, 0.78);
+  z-index: 5;
+}
+.brand img { height: 14px; width: auto; display: block; }
+
+/* Tap halves: back on the left third, on on the rest. */
+.zone { position: absolute; top: 36px; bottom: 0; z-index: 3; border: 0; padding: 0; background: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.zoneL { left: 0; width: 30%; }
+.zoneR { right: 0; width: 70%; }
+.zoneFull { left: 0; right: 0; width: 100%; }
+/* A screen worked by hand (the racket's pack and card) keeps only its edges. */
+.zoneL.zoneEdge { width: 14%; }
+.zoneR.zoneEdge { width: 14%; }
+.pause {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(14, 14, 18, 0.85);
+  color: #ffe9a3;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  box-shadow: inset 0 0 0 1px rgba(227, 179, 65, 0.4);
+}
+
+/* The odometer: each digit rolls up to its value. */
+.odo { display: inline-flex; }
+.wheel { display: block; overflow: hidden; }
+.strip { display: flex; flex-direction: column; animation: replay-roll 1.6s cubic-bezier(0.12, 0.75, 0.2, 1) both; }
+.strip b { display: block; font-weight: inherit; }
+.foilDigits b {
+  background: linear-gradient(176deg, #fff6d0 8%, #e3b341 42%, #fff1b8 60%, #b8860b 94%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@keyframes replay-roll {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--end)); }
+}
+
+/* The one button a screen may carry, at its foot. Above the tap zones. */
+.btn {
+  position: absolute;
+  z-index: 4;
+  left: 22px;
+  right: 22px;
+  bottom: 22px;
+  height: 50px;
+  border-radius: 25px;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.goldBtn { background: linear-gradient(180deg, #ffe9a3, #d9a630); color: #1a1200; }
+
+@media (prefers-reduced-motion: reduce) {
+  .yx *,
+  .yx *::before,
+  .yx *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
+}

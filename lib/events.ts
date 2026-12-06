@@ -46,7 +46,17 @@ export const CLIENT_KINDS = [
   'client_error',
   // How long the first screen took on a real phone (docs/plans/startup-speed.md).
   'app_ready',
+  // BPM Replay (docs/plans/season-wrapped.md). See REPLAY_KINDS below.
+  'wrapped_opened',
+  'wrapped_shared',
 ] as const;
+/**
+ * BPM Replay's kill criterion (docs/plans/season-wrapped.md): of the members
+ * who open their story, how many share it. `wrapped_opened` is written once
+ * per open of the story, `wrapped_shared` only when the share sheet is
+ * confirmed or the picture saved, never on the tap that opens it.
+ */
+export const REPLAY_KINDS = ['wrapped_opened', 'wrapped_shared'] as const;
 /**
  * The Equipment surfaces' own beacons (design "Equipment redesign", Turn 3 §9).
  * Each answers one question about whether a surface earns its place: are the
@@ -177,6 +187,8 @@ export const CLIENT_PAYLOAD: Record<
   tab_view: ['tab'],
   client_error: ['where', 'tab'],
   app_ready: ['ms', 'launchMs', 'start', 'platform'],
+  wrapped_opened: [],
+  wrapped_shared: [],
 };
 
 export function isClientKind(v: unknown): v is ClientKind {

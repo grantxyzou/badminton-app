@@ -27,6 +27,7 @@ import { GET as pricingGET } from '@/app/api/stringing/pricing/route';
 import { GET as holesGET } from '@/app/api/stringing/holes/route';
 import { GET as fitGET } from '@/app/api/stringing/fit/route';
 import { GET as clubGearGET } from '@/app/api/stats/club/gear/route';
+import { GET as replayGET } from '@/app/api/replay/route';
 import { GET as clubTensionGET } from '@/app/api/stats/club/tension/route';
 import { GET as shareCardGET } from '@/app/api/equipment/share-card/route';
 import { GET as fitVerdictGET } from '@/app/api/equipment/fit-verdict/route';
@@ -86,6 +87,7 @@ const ROUTES: Record<string, Entry> = {
   'stringing/holes': GATED,
   'stringing/fit': GATED,
   'stats/club/gear': GATED,
+  replay: GATED,
   'stats/club/tension': GATED,
   'equipment/share-card': GATED,
   'equipment/fit-verdict': GATED,
@@ -272,7 +274,7 @@ describe('server-rendered pages do not bypass the gate', () => {
 });
 
 describe('behaviour of the gated routes', () => {
-  const FLAGS = ['NEXT_PUBLIC_FLAG_STRINGING'] as const;
+  const FLAGS = ['NEXT_PUBLIC_FLAG_STRINGING', 'NEXT_PUBLIC_FLAG_REPLAY'] as const;
   const saved: Record<string, string | undefined> = {};
 
   beforeEach(() => {
@@ -284,6 +286,7 @@ describe('behaviour of the gated routes', () => {
     // A route behind a feature flag 404s before the gate when its feature is
     // off, which would pass "not 200" for the wrong reason.
     process.env.NEXT_PUBLIC_FLAG_STRINGING = 'true';
+    process.env.NEXT_PUBLIC_FLAG_REPLAY = 'true';
     seedMember('Lin', { id: 'member-lin' });
   });
 
@@ -315,6 +318,7 @@ describe('behaviour of the gated routes', () => {
     ['equipment/share-card', shareCardGET as Handler, 'http://localhost/api/equipment/share-card?name=Lin'],
     ['equipment/fit-verdict', fitVerdictGET as Handler, 'http://localhost/api/equipment/fit-verdict?name=Lin'],
     ['recommend', recommendGET as Handler, 'http://localhost/api/recommend?name=Lin'],
+    ['replay', replayGET as Handler, 'http://localhost/api/replay'],
   ];
 
   it('covers every GATED route', () => {
