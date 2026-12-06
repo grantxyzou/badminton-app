@@ -41,6 +41,10 @@ No member has asked for this. It is Grant's idea.
 - **2026-12-04 — Sessions are counted in enamel shuttle pins.** One gold-rimmed enamel pin of the bird per Thursday played, pressed into court-green felt on the closing score sheet. Grant: *"These pins are amazing."*
 - **2026-12-06 — The club's shuttles get a screen of their own.** Grant: *"Can we add birds data like total use, etc? group data."* Screen 5 shows the club's whole season in shuttles (total, tubes, how often a fresh one came out, the busiest night, the shuttle the club bought most) and lights the member's own share in gold inside it. No money: tubes and shuttles only, never what they cost.
 - **2026-12-06 — The racket is revealed by stringing it, not by opening a card pack.** Grant asked for reveals that do not rip open a pack of cards, and picked stringing from three (unzip the bag, string it, smash). The member taps the frame, the racket is strung on the machine while the tension counts up to their own tension, then their racket card arrives. Grant: *"Go with the stringing reveal for screen 4."*
+- **2026-12-06 — Screen 4 is the card pack after all.** Grant, after seeing the stringing reveal built: *"I like the card pack actually."* The member tears open a sealed foil pack and their racket card is inside. The stringing reveal stays on the design canvas as the other way in, not in the Replay.
+- **2026-12-06 — The way in is a Replay card on Home.** Of two options (the date tile flips over, or a card in place of the level card), Grant picked the card: *"B then tapping would connect with the shooting shuttle perfectly."* For the Replay weeks the level card makes way for "Your year on court is ready" with the bird on it. Tapping it opens screen 1 around that same bird, which rewinds back along its shot and then plays it forward and lands. Gold on Home breaks its "green marks only the main action" rule on purpose, only for those weeks.
+- **2026-12-06 — Hours are a flight to the member's own home city.** This reverses 2026-12-04's lap of the world. Grant: *"two cities makes sense. Let's use Vancouver to cities that people are from."* "58 hours: Vancouver to Shanghai and back, twice", using real scheduled flight times. The app does not know where anyone is from, so this needs a new optional home city on Profile, used only in that member's own Replay. A member with no home city set gets the lap of the world.
+- **2026-12-06 — The club's shuttles fall and fill the screen, then get a yardstick.** Grant: *"drop birds from top to fill up the page then do like a common reference."* All of the season's shuttles drop and pile up, with the member's share in gold. Then: nose to tail they would reach 80 m, six courts end to end (a shuttle is about 8.5 cm, a court 13.4 m).
 
 ## Shape (proposed, not built)
 
@@ -52,7 +56,7 @@ Sample numbers. A screen with no data for this member is skipped, never shown as
 
 | Screen | Sample copy | Built from |
 |---|---|---|
-| Hours on court | "58 hours on court. That's a flight all the way around the world. Nonstop. With 13 hours to spare." (the equator, about 40,000 km, at an airliner's ~900 km/h is about 44½ h) | sessions attended (not waitlisted, not removed) × each session's start to `endDatetime` (optional on legacy sessions: skip those) |
+| Hours on court | "58 hours on court. That's Vancouver to Shanghai and back. Twice. About 12 hours each way, with 10 to spare." (the member's home city and scheduled flight times; with no home city set: "a flight all the way around the world, nonstop, with 13 hours to spare": the equator, about 40,000 km, at an airliner's ~900 km/h is about 44½ h) | sessions attended (not waitlisted, not removed) × each session's start to `endDatetime` (optional on legacy sessions: skip those) |
 | Thursday nights | "31 Thursday nights. While Vancouver rained, you played." | the same sessions, counted |
 | Points played | "1,820 points played, more than the 1,776 stairs of the CN Tower." (or a share of the Grouse Grind's 2,830 steps) | `gameResults`: the sum of both scores in every game the member played |
 | Shuttles | "You went through about 56 shuttles, 4½ tubes' worth." | each attended session's pooled tubes (`lib/birdUsages.ts`) × 12 ÷ that session's players |
@@ -90,11 +94,12 @@ Sample numbers. A screen with no data for this member is skipped, never shown as
 |---|---|
 | A season read: every number above for one member in one club, roster-narrowed, members-only gated; the club awards read once per club | a new `GET /api/stats/season`, pure maths in `lib/seasonWrapped.ts` |
 | The card: drawn by the Set-up card's canvas code at story size | `lib/setupShareCanvas.ts` (generalised) or a sibling; `lib/shareImage.ts` for the sheet |
-| The door: a card on Stats → You, shown once a season has enough rows; "See your year" | `components/stats/` |
+| The door: a Replay card on Home in the level card's place for the Replay weeks, shown once a season has enough rows; tapping it opens screen 1 | `components/home/` |
 | The beacon: `wrapped_shared` on a confirmed share, in the `events` allowlist | `app/api/events/route.ts`, `lib/engagement.ts` |
 | The season boundary: a club setting later; the first cut is the calendar year | `lib/seasonWrapped.ts` |
 
 ### Open before building
 
 - **Is the data there?** Read from production before writing code: how many 2026 sessions have tubes logged, and how many members logged at least one game. Thin game logging cuts the rivalry screens and most awards.
+- **Where does the home city come from?** An optional field on Profile, or one question the first time the Replay opens. Either way, it is used only in that member's own Replay and never on the share card.
 - **When a session's tubes were never logged**, the shuttle count is computed from the sessions that have them and labelled "about"; it never guesses the missing nights.
