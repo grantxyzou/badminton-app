@@ -40,6 +40,7 @@ No member has asked for this. It is Grant's idea.
 - **2026-12-04 — Hours are a lap of the world, not a trip to one city.** The first draft said "Vancouver to Hong Kong and back, twice"; Grant asked why Hong Kong, and it had no answer beyond a guess about members' travel. A lap around the globe needs no tie to any place.
 - **2026-12-04 — Sessions are counted in enamel shuttle pins.** One gold-rimmed enamel pin of the bird per Thursday played, pressed into court-green felt on the closing score sheet. Grant: *"These pins are amazing."*
 - **2026-12-06 — The club's shuttles get a screen of their own.** Grant: *"Can we add birds data like total use, etc? group data."* Screen 5 shows the club's whole season in shuttles (total, tubes, how often a fresh one came out, the busiest night, the shuttle the club bought most) and lights the member's own share in gold inside it. No money: tubes and shuttles only, never what they cost.
+- **2026-12-06 — The racket is revealed by stringing it, not by opening a card pack.** Grant asked for reveals that do not rip open a pack of cards, and picked stringing from three (unzip the bag, string it, smash). The member taps the frame, the racket is strung on the machine while the tension counts up to their own tension, then their racket card arrives. Grant: *"Go with the stringing reveal for screen 4."*
 
 ## Shape (proposed, not built)
 
