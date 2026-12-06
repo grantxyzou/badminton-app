@@ -83,10 +83,14 @@ export function sheetCard(data: ReplayData, t: ReplayT, locale: string): ReplayS
   };
 }
 
-/** Rich-text copy (`<br></br>`) as plain lines for the canvas. */
+/**
+ * Copy whose only markup is a line break (`<br></br>`, e.g. `hours.unit`) as
+ * plain lines for the canvas. Only that tag is read; the text is drawn on a
+ * canvas, never put into HTML.
+ */
 function plain(t: ReplayT, key: string): string {
   const raw = t.raw(key);
-  return typeof raw === 'string' ? raw.replace(/<br><\/br>/g, '\n').replace(/<[^>]+>/g, '') : '';
+  return typeof raw === 'string' ? raw.split('<br></br>').join('\n') : '';
 }
 
 /** Joins a line break with a space between words, and with nothing between CJK characters. */
