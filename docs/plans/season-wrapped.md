@@ -60,12 +60,21 @@ No member has asked for this. It is Grant's idea.
 
 | Piece | Where |
 |---|---|
-| The flag, off in production | `NEXT_PUBLIC_FLAG_REPLAY` (`lib/flags.ts`, both workflows) |
+| The flag, ON in production since 2026-12-06 (#1077) | `NEXT_PUBLIC_FLAG_REPLAY` (`lib/flags.ts`, both workflows); the card still shows only in December and January |
 | The season read, the caller's own year in the caller's club | `GET /api/replay`; maths in `lib/replaySeason.ts`; `__tests__/replay-season.test.ts`, `__tests__/group-replay.test.ts` |
 | The story: eight screens, tap on and back, hold to pause, the bar's own animation is the clock | `components/replay/` (`ReplayStory.tsx`, `screens.ts`, `screens/*`) |
 | The door: the Replay card in the level card's slot, at its height | `components/home/ReplayLead.tsx` |
-| The card to share, drawn on the phone | `screens/SheetScreen.tsx` with `lib/shareImage.ts` |
+| The card to share, drawn on the phone | `screens/SheetScreen.tsx`, drawn by `lib/replayShareCanvas.ts`, handed over by `lib/shareImage.ts` |
 | The beacons | `wrapped_opened`, `wrapped_shared` in `lib/events.ts`, read by `app/api/admin/slice0/route.ts` |
+
+Where the build differs from the canvas (2026-12-06), on purpose unless marked:
+
+- **No "Watch again" on the score sheet.** The canvas (W6) drew one; the story has no restart, and the close button and Home's card already replay it. Add it only if someone asks.
+- **The ready screen's three rows all open Stats.** Racket, string and skill check-in all live on the Stats tab (the Equipment register and the check-in), so one destination is right, not a shortcut.
+- **Regulars wear their own avatars** (`MemberAvatar`), not the canvas's drawn medallion faces: a member who set a picture sees it, and nobody is drawn a face they did not choose.
+- **The score sheet's seal has its own row** beside "Next match". On the canvas it floated over the bottom-right field and, with a real string name, covered it (found on the local run).
+- **The string field drops "tension" from its label** when no tension is recorded, rather than promising a number it does not show.
+- **The Start screen's flying shuttle is an animated picture** (`public/replay/fly.webp`, 104 frames at 40 ms, 1.1 MB), and it stays that size: re-encoding came out LARGER (1.16 MB at quality 80), and it is already drawn at under twice its pixel size, so shrinking it would show. It loads only when a member opens the story, never with Home.
 
 Not built yet: the rewind from the Home card into screen 1 (the story opens on screen 1 directly), the per-line on/off before sharing, and every screen in the tables below that the canvas did not draw (points, rivalries, awards).
 
