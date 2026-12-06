@@ -52,6 +52,7 @@ No member has asked for this. It is Grant's idea.
   - Your court splits the six check-in skills into thirds: front (net play, serves and returns), mid (drives), rear (clears and lifts, smashes, drops). Each third is its skills' average to the half point. The type is the strongest third (Net Rusher, Drive Machine, Back-Court Boss), or All-Court Player when the thirds sit within half a point; the blind spot line shows only when the level read says the member is better than they think.
   - The two events are `wrapped_opened` (each open of the story) and `wrapped_shared` (a share confirmed or the picture saved), counted by Slice-0 as events and members, which is what the kill criterion divides.
   - A screen the member has nothing for shows its "add yours for next year" side, as designed (hours, regulars, racket, string, check-in); the club's shuttles screen, which has no such side, is left out when no tubes were logged. A member with something to set up ends on "Make next year's Replay yours".
+- **2026-12-06 — Share from every screen.** Grant: *"add a share to all screens"*. One share button in the story's top bar; each screen with the member's own data shares its own picture, the rest share the score sheet. The regulars' picture keeps the nights and leaves the names out, because they agreed to be on this member's story, not on whatever app it is posted to; the court's leaves out the blind spot. Pinned by `__tests__/replay-share-cards.test.ts`.
 - **2026-12-06 — The club's shuttles fall and fill the screen, then get a yardstick.** Grant: *"drop birds from top to fill up the page then do like a common reference."* All of the season's shuttles drop and pile up, with the member's share in gold. Then: nose to tail they would reach 80 m, six courts end to end (a shuttle is about 8.5 cm, a court 13.4 m).
 
 ## Shape
@@ -60,12 +61,22 @@ No member has asked for this. It is Grant's idea.
 
 | Piece | Where |
 |---|---|
-| The flag, off in production | `NEXT_PUBLIC_FLAG_REPLAY` (`lib/flags.ts`, both workflows) |
+| The flag, ON in production since 2026-12-06 (#1077) | `NEXT_PUBLIC_FLAG_REPLAY` (`lib/flags.ts`, both workflows); the card still shows only in December and January |
 | The season read, the caller's own year in the caller's club | `GET /api/replay`; maths in `lib/replaySeason.ts`; `__tests__/replay-season.test.ts`, `__tests__/group-replay.test.ts` |
 | The story: eight screens, tap on and back, hold to pause, the bar's own animation is the clock | `components/replay/` (`ReplayStory.tsx`, `screens.ts`, `screens/*`) |
 | The door: the Replay card in the level card's slot, at its height | `components/home/ReplayLead.tsx` |
-| The card to share, drawn on the phone | `screens/SheetScreen.tsx` with `lib/shareImage.ts` |
+| The card to share, drawn on the phone | `screens/SheetScreen.tsx`, drawn by `lib/replayShareCanvas.ts`, handed over by `lib/shareImage.ts` |
+| A picture from every screen (the share button beside the close) | `useReplayShare.ts` draws a screen's picture as it opens; `shareCards.ts` decides its words (no other member's name, no blind spot); `drawReplayFact` in `lib/replayShareCanvas.ts` draws it |
 | The beacons | `wrapped_opened`, `wrapped_shared` in `lib/events.ts`, read by `app/api/admin/slice0/route.ts` |
+
+Where the build differs from the canvas (2026-12-06), on purpose unless marked:
+
+- **No "Watch again" on the score sheet.** The canvas (W6) drew one; the story has no restart, and the close button and Home's card already replay it. Add it only if someone asks.
+- **The ready screen's three rows all open Stats.** Racket, string and skill check-in all live on the Stats tab (the Equipment register and the check-in), so one destination is right, not a shortcut.
+- **Regulars wear their own avatars** (`MemberAvatar`), not the canvas's drawn medallion faces: a member who set a picture sees it, and nobody is drawn a face they did not choose.
+- **The score sheet's seal has its own row** beside "Next match". On the canvas it floated over the bottom-right field and, with a real string name, covered it (found on the local run).
+- **The string field drops "tension" from its label** when no tension is recorded, rather than promising a number it does not show.
+- **The Start screen's flying shuttle is an animated picture** (`public/replay/fly.webp`, 104 frames at 40 ms, 1.1 MB), and it stays that size: re-encoding came out LARGER (1.16 MB at quality 80), and it is already drawn at under twice its pixel size, so shrinking it would show. It loads only when a member opens the story, never with Home.
 
 Not built yet: the rewind from the Home card into screen 1 (the story opens on screen 1 directly), the per-line on/off before sharing, and every screen in the tables below that the canvas did not draw (points, rivalries, awards).
 

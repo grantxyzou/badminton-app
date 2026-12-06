@@ -50,6 +50,54 @@
   cursor: pointer;
 }
 
+.close .material-icons { font-size: 22px; }
+/* Share this screen's picture: beside the close, the same size and ink. */
+.shareTop {
+  position: absolute;
+  right: 48px;
+  top: 30px;
+  z-index: 8;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: rgba(246, 241, 227, 0.8);
+  line-height: 44px;
+  cursor: pointer;
+}
+.shareTop .material-icons { font-size: 20px; }
+.shareTop:disabled { opacity: 0.5; }
+.shareError { position: absolute; z-index: 8; left: 24px; right: 24px; bottom: 80px; font-size: 13px; font-weight: 600; color: #ffb4a8; text-align: center; }
+
+/* iOS gives no reliable save from a page: show the picture to press and hold. */
+.preview {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 56px 40px 24px;
+  background: rgba(5, 5, 6, 0.94);
+}
+.previewImg { width: 220px; height: auto; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
+.previewHint { font-size: 14px; font-weight: 600; color: #e9e2cf; text-align: center; }
+.previewDone {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(227, 179, 65, 0.16);
+  color: #ffe9a3;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+
 /* Every screen is one of these. */
 .yx {
   position: absolute;
