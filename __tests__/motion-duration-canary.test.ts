@@ -45,6 +45,7 @@ const NOT_LADDER = [
   'ss-[\\w-]+', // the stringing demo: one scripted 12s timeline, every `ss-` keyframe
   'courtside-voice-pulse', // the listening pulse, infinite
   'courtside-ask-flash', // the board asking which side won, until answered
+  'replay-[\\w-]+', // BPM Replay: each story screen is one scripted timeline (components/replay)
 ];
 const exempt = new RegExp(`^(?:${NOT_LADDER.join('|')})$`);
 

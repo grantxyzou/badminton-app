@@ -21,7 +21,8 @@ import { getIdentity, setIdentity } from '@/lib/identity';
 import CardSkeleton, { TabSkeleton } from '@/components/primitives/CardSkeleton';
 import { RevealGroup, RevealSlot } from '@/components/primitives/Reveal';
 import UnpaidSessionsCard, { CREDIT_PATH, unpaidPath } from '@/components/UnpaidSessionsCard';
-import SkillLeadCard, { SKILL_LEAD_HEIGHT } from './home/SkillLeadCard';
+import { SKILL_LEAD_HEIGHT } from './home/SkillLeadCard';
+import ReplayLead from './home/ReplayLead';
 import { levelPath } from '@/lib/levelRead';
 import { BottomSheet, BottomSheetHeader, BottomSheetBody, BottomSheetFooter } from '@/components/BottomSheet';
 import WaitlistPingSheet, { waitlistPingKind, type WaitlistPingKind } from '@/components/home/WaitlistPingSheet';
@@ -1090,10 +1091,12 @@ export default function HomeTab({ onTabChange, onTitleTap, devOverrides, initial
           replaced the self-retiring discovery hook on 2026-10-14, because a
           card that retired on the first rating could never show a change.
           It always renders something once it has read, so its slot holds
-          the card's measured height rather than being space-less. */}
+          the card's measured height rather than being space-less. During the
+          Replay weeks BPM Replay's card takes this place, at the same height
+          (docs/plans/season-wrapped.md). */}
       {currentUser && (
         <RevealSlot placeholder={<CardSkeleton height={SKILL_LEAD_HEIGHT} />}>
-          <SkillLeadCard name={currentUser} club={clubName} onOpen={() => onTabChange?.('skills')} />
+          <ReplayLead name={currentUser} club={clubName} onOpenSkills={() => onTabChange?.('skills')} onTabChange={onTabChange} />
         </RevealSlot>
       )}
 

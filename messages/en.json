@@ -4187,5 +4187,222 @@
     "memo": "Message",
     "copyMemo": "Copy the message {memo}",
     "copiedMemo": "Message copied"
+  },
+  "replay": {
+    "dialogLabel": "%APP_SHORT% Replay, your {year} on court",
+    "brand": "%APP_SHORT% Replay",
+    "previous": "Previous screen",
+    "next": "Next screen",
+    "paused": "PAUSED",
+    "close": "Close Replay",
+    "card": {
+      "kicker": "%APP_SHORT% Replay · {year}",
+      "title": "Your year on court",
+      "titleFoil": "is ready",
+      "nights": "{weekday, select, 0 {{nights, plural, one {# Sunday} other {# Sundays}}} 1 {{nights, plural, one {# Monday} other {# Mondays}}} 2 {{nights, plural, one {# Tuesday} other {# Tuesdays}}} 3 {{nights, plural, one {# Wednesday} other {# Wednesdays}}} 4 {{nights, plural, one {# Thursday} other {# Thursdays}}} 5 {{nights, plural, one {# Friday} other {# Fridays}}} 6 {{nights, plural, one {# Saturday} other {# Saturdays}}} other {{nights, plural, one {# night} other {# nights}}}}",
+      "hours": "{hours, plural, one {# hour} other {# hours}}",
+      "watch": "Watch",
+      "aria": "%APP_SHORT% Replay {year}: your year on court is ready. {summary}. Tap to watch"
+    },
+    "start": {
+      "titleTop": "%APP_SHORT%",
+      "titleBottom": "Replay",
+      "tap": "Tap to start",
+      "startLabel": "Start your {year} Replay"
+    },
+    "hours": {
+      "kicker": "{weekday, select, sun {{nights, plural, one {# Sunday} other {# Sundays}}} mon {{nights, plural, one {# Monday} other {# Mondays}}} tue {{nights, plural, one {# Tuesday} other {# Tuesdays}}} wed {{nights, plural, one {# Wednesday} other {# Wednesdays}}} thu {{nights, plural, one {# Thursday} other {# Thursdays}}} fri {{nights, plural, one {# Friday} other {# Fridays}}} sat {{nights, plural, one {# Saturday} other {# Saturdays}}} other {{nights, plural, one {# night} other {# nights}}}} with {club}",
+      "played": "You played",
+      "unit": "hours<br></br>on court",
+      "flightRoundTrips": "{count, plural, =1 {That's Vancouver to New York and back. Once.} =2 {That's Vancouver to New York and back. Twice.} =3 {That's Vancouver to New York and back. Three times.} =4 {That's Vancouver to New York and back. Four times.} =5 {That's Vancouver to New York and back. Five times.} =6 {That's Vancouver to New York and back. Six times.} =7 {That's Vancouver to New York and back. Seven times.} =8 {That's Vancouver to New York and back. Eight times.} =9 {That's Vancouver to New York and back. Nine times.} =10 {That's Vancouver to New York and back. Ten times.} other {That's Vancouver to New York and back. # times.}}",
+      "flightOneWay": "That's Vancouver to New York, one way.",
+      "flightPart": "That's part of the way from Vancouver to New York.",
+      "globeLabel": "{count, plural, one {A globe over North America with one flight from Vancouver to New York} other {A globe over North America with # flights between Vancouver and New York}}",
+      "from": "YVR",
+      "to": "NYC",
+      "emptyKicker": "Hours on court",
+      "emptyTitle": "Add yours for next year",
+      "emptyBody": "{weekday, select, sun {Every Sunday} mon {Every Monday} tue {Every Tuesday} wed {Every Wednesday} thu {Every Thursday} fri {Every Friday} sat {Every Saturday} other {Every night}} you play adds miles to this flight.",
+      "emptyGlobeLabel": "A globe with a dotted flight path, not flown yet",
+      "signUp": "Sign up for {date}"
+    },
+    "regulars": {
+      "kicker": "Your regulars",
+      "head": "{count, plural, one {While you were on court, this one was there the most} other {While you were on court, these two were there the most}}",
+      "together": "{weekday, select, sun {{count, plural, one {Sunday together} other {Sundays together}}} mon {{count, plural, one {Monday together} other {Mondays together}}} tue {{count, plural, one {Tuesday together} other {Tuesdays together}}} wed {{count, plural, one {Wednesday together} other {Wednesdays together}}} thu {{count, plural, one {Thursday together} other {Thursdays together}}} fri {{count, plural, one {Friday together} other {Fridays together}}} sat {{count, plural, one {Saturday together} other {Saturdays together}}} other {{count, plural, one {night together} other {nights together}}}}",
+      "cardLabel": "{name}: {weekday, select, sun {{count, plural, one {# Sunday together} other {# Sundays together}}} mon {{count, plural, one {# Monday together} other {# Mondays together}}} tue {{count, plural, one {# Tuesday together} other {# Tuesdays together}}} wed {{count, plural, one {# Wednesday together} other {# Wednesdays together}}} thu {{count, plural, one {# Thursday together} other {# Thursdays together}}} fri {{count, plural, one {# Friday together} other {# Fridays together}}} sat {{count, plural, one {# Saturday together} other {# Saturdays together}}} other {{count, plural, one {# night together} other {# nights together}}}}",
+      "footAlone": "You can't play badminton alone.",
+      "footGrow": "{count, plural, one {This one has seen you grow.} other {These two have seen you grow.}}",
+      "emptyTitle": "Add yours for next year",
+      "emptyBody": "{weekday, select, sun {Play a few Sundays} mon {Play a few Mondays} tue {Play a few Tuesdays} wed {Play a few Wednesdays} thu {Play a few Thursdays} fri {Play a few Fridays} sat {Play a few Saturdays} other {Play a few nights}} and the two people you play with most show up here."
+    },
+    "racket": {
+      "kicker": "Your racket",
+      "sealedLine1": "Your card is",
+      "sealedLine2": "in this pack",
+      "modelLine": "{model}.",
+      "solidChoice": "Solid choice, btw.",
+      "addYoursLine1": "Add yours",
+      "addYoursLine2": "for next year",
+      "hintSealed": "Tap the pack to tear it open",
+      "hintFlip": "Tap the card to flip",
+      "hintFlipBack": "Tap to flip back",
+      "hintBack": "Back of the card",
+      "openPack": "Open your racket card pack",
+      "flipToBack": "Flip the card to see your string",
+      "flipToFront": "Flip the card back to your racket",
+      "specBalance": "Balance",
+      "specFlex": "Shaft",
+      "specWeight": "Weight",
+      "values": {
+        "balance": {
+          "headHeavy": "Head-heavy",
+          "even": "Even",
+          "headLight": "Head-light"
+        },
+        "flex": {
+          "stiff": "Stiff",
+          "medium": "Medium",
+          "flexible": "Flexible",
+          "extraStiff": "Extra stiff",
+          "mediumStiff": "Medium-stiff"
+        },
+        "style": {
+          "power": "Power",
+          "control": "Control",
+          "speed": "Speed",
+          "allRound": "All-round"
+        }
+      },
+      "strungWith": "Strung with",
+      "tension": "Tension",
+      "lbs": "lbs",
+      "strung": "Strung",
+      "times": "{n, plural, one {# time} other {# times}}",
+      "thisYear": "this year",
+      "ratingRepulsion": "Repulsion",
+      "ratingControl": "Control",
+      "ratingDurability": "Durability",
+      "ratingSound": "Sound",
+      "lastStrung": "Last strung",
+      "lastStrungAt": "{date} at {club}",
+      "yourString": "Your string",
+      "noStringTitle": "Add yours for next year",
+      "noStringBody": "String and tension fill in the back of your card.",
+      "addString": "Add my string",
+      "ghostTitle": "Your card goes here",
+      "ghostBody": "Tell us your racket and it becomes your card.",
+      "addRacket": "Add my racket",
+      "packBrand": "%APP_SHORT% Replay",
+      "packName": "{name}'s racket card",
+      "packRibbon": "Racket card",
+      "packSmall": "1 card inside · {club} · Series {season}",
+      "tearToOpen": "✂ Tear to open →",
+      "srRacket": "Your racket: {racket}.",
+      "srString": "Strung with {string}.",
+      "srStringTension": "Strung with {string} at {tension} lbs.",
+      "srTimes": "Strung {n, plural, one {# time} other {# times}} this year.",
+      "srLast": "Last strung {date} at {club}."
+    },
+    "shuttles": {
+      "pileLabel": "{count, plural, one {A pile of the one shuttle the club went through} other {A pile of the # shuttles the club went through}}",
+      "pileLabelMine": "{count, plural, one {A pile of the one shuttle the club went through} other {A pile of the # shuttles the club went through, {mine} of them in gold}}",
+      "kicker": "{club} went through",
+      "unit": "{count, plural, one {shuttle} other {shuttles}}",
+      "tubes": "{tubes, plural, one {# tube} other {# tubes}} · 12 to a tube",
+      "tubesAtLeast": "About {tubes, plural, one {# tube} other {# tubes}} · 12 to a tube",
+      "refKicker": "Laid nose to tail",
+      "metresUnit": "{metres, plural, one {metre} other {metres}}",
+      "courts": "{courts, plural, one {One badminton court, end to end} other {# badminton courts, end to end}}",
+      "tickEnd": "{metres} m",
+      "mine": "{mine, plural, one {Your one shuttle alone runs about {metres} m.} other {Your # alone run about {metres} m.}}",
+      "busiest": "Busiest night",
+      "busiestValue": "{tubes, plural, one {# tube} other {# tubes}} · {date}",
+      "clubShuttle": "Club shuttle"
+    },
+    "court": {
+      "askKicker": "Your court",
+      "askLead": "{name}, where do you",
+      "askRule": "rule the court?",
+      "askCourtLabel": "An empty half court, each third marked with a question mark",
+      "askHead": "Light up your court",
+      "askBody": "Rate your shots in two minutes. We'll show where you rule the court, and your blind spot for {year}.",
+      "askButton": "Check in my skills",
+      "courtLabel": "{name}'s court from their skill check-in: front {front}, mid {mid}, rear {rear}, out of 5",
+      "kicker": "Your court, from your skill check-ins",
+      "lead": "{name}, {type, select, all {you're an} other {you're a}}",
+      "type": {
+        "net": "Net Rusher",
+        "drive": "Drive Machine",
+        "rear": "Back-Court Boss",
+        "all": "All-Court Player"
+      },
+      "zone": {
+        "front": "Front",
+        "mid": "Mid",
+        "rear": "Rear"
+      },
+      "zoneShot": {
+        "front": "net play",
+        "mid": "drives",
+        "rear": "clears"
+      },
+      "blindSpot": "Your blind spot",
+      "betterLine": "Your logged games rate you higher than your own check-in.",
+      "betterGold": "You're better than you think."
+    },
+    "sheet": {
+      "wrap": "That's a wrap, {name}",
+      "season": "Your {season} season",
+      "kicker": "{club}{day, select, sun { · Sunday nights} mon { · Monday nights} tue { · Tuesday nights} wed { · Wednesday nights} thu { · Thursday nights} fri { · Friday nights} sat { · Saturday nights} other {}}",
+      "heading": "Season score sheet",
+      "player": "Player",
+      "game": "Your game",
+      "played": "{day, select, sun {Sundays played} mon {Mondays played} tue {Tuesdays played} wed {Wednesdays played} thu {Thursdays played} fri {Fridays played} sat {Saturdays played} other {Nights played}} · {count}",
+      "pinsLabel": "{count, plural, one {One enamel pin, for the one night played} other {# enamel pins, one for each night played}}",
+      "more": "+{count}",
+      "hours": "Hours on court",
+      "regulars": "Regulars",
+      "racket": "Racket",
+      "string": "String · tension",
+      "stringValue": "{string} · {lbs} lbs",
+      "stringOnly": "String",
+      "next": "Next match",
+      "nextValue": "{date} · {time}",
+      "share": "Share my year",
+      "shareBrand": "%APP_SHORT% Replay",
+      "shareTitle": "{name}'s {season} season",
+      "shareError": "Couldn't make the picture. Try again.",
+      "previewLabel": "Your Replay picture",
+      "previewAlt": "{name}'s {season} season score sheet",
+      "previewHint": "Press and hold the picture to save it.",
+      "previewDone": "Done"
+    },
+    "ready": {
+      "kicker": "{day, select, sun {Before your first Sunday} mon {Before your first Monday} tue {Before your first Tuesday} wed {Before your first Wednesday} thu {Before your first Thursday} fri {Before your first Friday} sat {Before your first Saturday} other {Before next season}}",
+      "title": "Make next year's Replay yours, {name}",
+      "body": "Every screen you just saw fills in from these. Do them now and {year} tells your story.",
+      "bodyDone": "Every screen you just saw is filled in. Keep playing and {year} tells your story.",
+      "todo": {
+        "racket": {
+          "title": "Add your racket",
+          "sub": "It becomes your racket card",
+          "cta": "Add"
+        },
+        "string": {
+          "title": "Add your string",
+          "sub": "String and tension go on the card back",
+          "cta": "Add"
+        },
+        "skills": {
+          "title": "Check in your skills",
+          "sub": "Lights up your court, blind spot and all",
+          "cta": "2 min"
+        }
+      },
+      "allSet": "You're all set for {year}.",
+      "pinLine": "Your first shuttle pin goes on the sheet on {date}.",
+      "signUp": "Sign up for {date}"
+    }
   }
 }

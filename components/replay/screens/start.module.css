@@ -1,0 +1,86 @@
+/* Screen 1 · Start (the design canvas's W1). Board pixels: the stage is scaled whole. */
+.root {
+  background:
+    radial-gradient(70% 42% at 78% 76%, rgba(74, 222, 128, 0.26), rgba(74, 222, 128, 0) 72%),
+    radial-gradient(80% 45% at 0% 8%, rgba(227, 179, 65, 0.2), rgba(227, 179, 65, 0) 68%),
+    radial-gradient(120% 80% at 50% 0%, #1b1b21 0%, #0b0b0e 60%, #050506 100%);
+}
+.court {
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  bottom: -30px;
+  height: 360px;
+  opacity: 0.2;
+  color: #e3b341;
+  transform: perspective(520px) rotateX(58deg);
+  transform-origin: 50% 100%;
+}
+.title { position: absolute; left: 24px; right: 24px; top: 104px; }
+.big {
+  font-size: 76px;
+  line-height: 0.86;
+  filter: drop-shadow(0 2px 0 rgba(120, 80, 0, 0.55)) drop-shadow(0 0 22px rgba(227, 179, 65, 0.28));
+}
+.cream { color: #f6f1e3; }
+.rule { height: 1px; margin-top: 18px; width: 120px; background: linear-gradient(90deg, #e3b341, rgba(227, 179, 65, 0)); }
+.art { position: absolute; left: 14px; top: 300px; width: 332px; height: 255px; }
+.fly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 332px;
+  height: 255px;
+  filter: drop-shadow(0 0 22px rgba(74, 222, 128, 0.18));
+}
+.spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff6d0;
+  box-shadow: 0 0 12px 3px rgba(227, 179, 65, 0.75);
+  animation: replay-start-twinkle 2.6s ease-in-out 6;
+}
+.sparkSm { width: 4px; height: 4px; }
+.sparkMd { width: 5px; height: 5px; }
+.tap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.tap b {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e3b341;
+  box-shadow: 0 0 10px rgba(227, 179, 65, 0.8);
+  animation: replay-start-pulse 1.4s ease-in-out 12;
+}
+/* The whole screen is the start button. */
+.go {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+@keyframes replay-start-twinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@keyframes replay-start-pulse {
+  0%, 100% { transform: scale(0.7); opacity: 0.6; }
+  50% { transform: scale(1.15); opacity: 1; }
+}

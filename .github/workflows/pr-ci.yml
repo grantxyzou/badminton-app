@@ -101,6 +101,7 @@ jobs:
           NEXT_PUBLIC_FLAG_STRINGING: 'true'
           # Same as deploy-next.yml: on in production (docs/plans/voice-score.md).
           NEXT_PUBLIC_FLAG_VOICE_SCORE: 'true'
+          NEXT_PUBLIC_FLAG_REPLAY: 'true'
           NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
 
       # Boot the STANDALONE bundle and check it answers — pre-merge, so the

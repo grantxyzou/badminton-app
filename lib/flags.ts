@@ -23,7 +23,8 @@ export type FlagName =
   | 'NEXT_PUBLIC_FLAG_LEDGER_MIRROR'
   | 'NEXT_PUBLIC_FLAG_CARD_PAY'
   | 'NEXT_PUBLIC_FLAG_STRINGING_INVOICE'
-  | 'NEXT_PUBLIC_FLAG_VOICE_SCORE';
+  | 'NEXT_PUBLIC_FLAG_VOICE_SCORE'
+  | 'NEXT_PUBLIC_FLAG_REPLAY';
 
 interface FlagMeta {
   description: string;
@@ -101,6 +102,13 @@ export const FLAGS: Record<FlagName, FlagMeta> = {
     plannedRemoval: '2026-12-11',
     note: 'The plan\'s Review-on date. Keep it (retire the flag, delete the off branch) or kill it (delete the mic, lib/useVoiceScore.ts, lib/voiceScore.ts and put Permissions-Policy back to microphone=()).',
   },
+  NEXT_PUBLIC_FLAG_REPLAY: {
+    description:
+      'The Replay, each member\'s year on court as story screens (docs/plans/season-wrapped.md). On, Home shows the Replay card in the level card\'s place and GET /api/replay answers; off, the route 404s and Home is unchanged. Read on both sides: the route checks it so the season read cannot be reached with the card hidden.',
+    owner: 'grant',
+    plannedRemoval: '2027-01-31',
+    note: 'A seasonal feature: the Replay weeks run from mid-December into January. Retire the flag (keeping the code) once it has run one season, or delete the feature if the kill criterion fired.',
+  },
 };
 
 function readFlag(name: FlagName): string | undefined {
@@ -121,6 +129,8 @@ function readFlag(name: FlagName): string | undefined {
       return process.env.NEXT_PUBLIC_FLAG_STRINGING_INVOICE;
     case 'NEXT_PUBLIC_FLAG_VOICE_SCORE':
       return process.env.NEXT_PUBLIC_FLAG_VOICE_SCORE;
+    case 'NEXT_PUBLIC_FLAG_REPLAY':
+      return process.env.NEXT_PUBLIC_FLAG_REPLAY;
     default: {
       // Exhaustiveness guard. Adding a flag to `FlagName` without adding its
       // `case` above used to be silently legal — `readFlag` just returned

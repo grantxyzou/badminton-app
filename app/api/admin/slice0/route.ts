@@ -4,7 +4,7 @@ import { groupScope } from '@/lib/groupScope';
 import { resolveGroupId } from '@/lib/groupContext';
 import { isAdminAuthed, unauthorized } from '@/lib/auth';
 import { getClientIp, checkRateLimit } from '@/lib/rateLimit';
-import { PICK_KINDS, GEAR_SURFACE_KINDS, USAGE_KINDS, ERROR_KINDS, TIMING_KINDS, GUIDE_KINDS, isCheckInSource } from '@/lib/events';
+import { PICK_KINDS, GEAR_SURFACE_KINDS, USAGE_KINDS, ERROR_KINDS, TIMING_KINDS, GUIDE_KINDS, REPLAY_KINDS, isCheckInSource } from '@/lib/events';
 import { SKILLS } from '@/lib/assessment';
 import { rosterMembers } from '@/lib/roster';
 import { countGearSavers, countStatsReach, SKILL_SINCE } from '@/lib/metricsMath';
@@ -182,6 +182,9 @@ export async function GET(req: NextRequest) {
     /** Usage records (docs/plans/usage-metrics.md), tallied the same way. */
     const usage: Record<string, { events: number; members: number }> = Object.create(null); // keyed by event data (F21)
     const usageMembers = new Map<string, Set<string>>();
+    /** BPM Replay (docs/plans/season-wrapped.md): opened and shared, events and distinct members. */
+    const replay: Record<string, { events: number; members: number }> = Object.create(null); // keyed by event data (F21)
+    const replayMembers = new Map<string, Set<string>>();
     /** Client crashes (docs/plans/client-error-beacon.md): how many, and how many members hit one. */
     const clientErrors = { events: 0, members: 0 };
     /** "Was this helpful?" under each guide (spec §8): answers per guide slug. */
@@ -245,6 +248,17 @@ export async function GET(req: NextRequest) {
             clientErrors.events += 1;
             clientErrorMembers.add(rk);
             clientErrors.members = clientErrorMembers.size;
+          }
+        }
+        if ((REPLAY_KINDS as readonly string[]).includes(e.kind)) {
+          const rk = rosterKey(e.memberId, e.name);
+          if (rk) {
+            const row = (replay[e.kind] ??= { events: 0, members: 0 });
+            row.events += 1;
+            const seen = replayMembers.get(e.kind) ?? new Set<string>();
+            seen.add(rk);
+            replayMembers.set(e.kind, seen);
+            row.members = seen.size;
           }
         }
         if ((USAGE_KINDS as readonly string[]).includes(e.kind)) {
@@ -447,6 +461,7 @@ export async function GET(req: NextRequest) {
       /** Equipment surface beacons — see GEAR_SURFACE_KINDS in lib/events.ts.
        *  Roster-narrowed like everything above; a kind nobody used is absent. */
       gearSurfaces,
+      replay,
       usage,
       clientErrors,
       guideFeedback,
