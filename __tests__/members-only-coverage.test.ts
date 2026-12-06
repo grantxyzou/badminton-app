@@ -112,7 +112,7 @@ const ROUTES: Record<string, Entry> = {
   'admin/settings': admin('isAdminAuthedWithMember'),
   'admin/slice0': admin(),
   'admin/metrics': admin('isAdminAuthedWithMember'),
-  'admin/reports/key': admin(),
+  'admin/reports/key': admin('isAdminAuthedWithMember'),
   'reports/metrics': { kind: 'authed', helper: 'groupForReportsKey' },
   'reports/feedback': { kind: 'authed', helper: 'groupForReportsKey' },
   'reports/fit-backtest': { kind: 'authed', helper: 'groupForReportsKey' },

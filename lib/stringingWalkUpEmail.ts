@@ -34,6 +34,7 @@
  * ENGLISH, like the member's stringing email: the request that triggers it is
  * the stringer's, and a walk-up has no stored language at all.
  */
+import { noChargeOf } from './stringingCharge';
 import { gmailTransport, mailFrom } from './mailTransport';
 import { outboundOriginOrNull } from './appOrigin';
 import { emailHtml, heading, para, racketCard, type CardCost } from './emailLayout';
@@ -51,7 +52,9 @@ export type WalkUpEmailKind = 'spec' | 'ready';
 /** The box both emails carry: what the stringer wrote down at the counter. */
 export function walkUpEmailRows(job: StringingJob): [string, string][] {
   const priced = typeof job.priceCents === 'number';
-  const price = !priced
+  const price = noChargeOf(job)
+    ? 'Free'
+    : !priced
     ? 'Ask'
     : job.paidAt
       ? `${fmtMoney(job.priceCents! / 100)}, paid`
@@ -104,7 +107,9 @@ export function composeWalkUpEmail(
   const text = [`Hi ${job.memberName},`, '', lead, '', box, '', ...after.flatMap((p) => [p, '']), '—', footer].join('\n');
 
   // The HTML says the cost ONCE, at the bottom of the racket card.
-  const cost: CardCost = typeof job.priceCents !== 'number'
+  const cost: CardCost = noChargeOf(job)
+    ? { label: 'Price', value: 'Free' }
+    : typeof job.priceCents !== 'number'
     ? { label: 'Price', value: 'Ask', note: 'Your stringer will price it' }
     : job.paidAt
       ? { label: 'Paid', value: fmtMoney(job.priceCents / 100) }

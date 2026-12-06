@@ -14,6 +14,31 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 - **A screen with nothing to show invites instead.** No racket, no string or no check-in shows that screen's "add yours for next year" side, and the story ends on a short list of what to set up before the first night of the new year.
 - **Opens and shares are counted** (`wrapped_opened`, `wrapped_shared`) for the plan's kill criterion: if under a fifth of the members who open their story share it, next season's is not built.
 
+## Session times are the club's time, wherever the organiser is (2026-12-04)
+
+- **A session saved from outside BC keeps the time that was typed.** The session forms stamped the phone's own time zone, so 8 PM typed in Toronto was saved as 8 PM Toronto and every member saw 6 PM. The forms now save Vancouver time, the same clock every screen reads.
+- **The forms show the time everyone else sees.** Editing a session prefilled the stored digits, which were in whatever zone saved them; they now read on the club's clock. A session already saved from Toronto shows its wrong time in the form, so it can be put right in one edit.
+- **The sign-up share message names the right day** when it is sent from a phone east of BC.
+
+## The weekly report key is an organiser's (2026-12-04)
+
+- **Only an organiser can create or replace the weekly report key**, in every club. The report now carries the club's income, and a key an admin kept would have kept reading it after they were demoted.
+- **An admin who is not an organiser sees "Only an organiser can create the report key"** on Admin → Metrics, in place of a button that would be refused. Keys already made keep working until an organiser replaces them.
+
+## Stringing: pick the mains and crosses, and the colour (2026-12-04)
+
+- **A hybrid is picked, not typed.** A "Different string on the crosses" switch gives a second string, on your new-job form and on the player's request. The price starts at the dearer of the two strings.
+- **You can say the colour.** The new-job form has a colour row, and a job's page lets you set or change it afterwards. A hybrid has one row per side.
+- **Players see a colour choice whenever the string has one**, with "Any" first when there is more than one. Before, the first colour was chosen for them.
+
+## Stringing: free jobs and your own rackets (2026-12-04)
+
+- **A job can be Paid, Free or My racket.** One tap on the new-job form and on the job page. A free job owes nothing and the player's card says "Free"; a job that has been paid cannot be made free.
+- **Earnings leads with what paid work made.** Free restrings and your own rackets are no longer counted as "not priced" work. A new "Given away" card lists the string they used, the discounts you gave, and the overall figure with everything counted.
+- **Discounts are measured.** When a job's price is under the shelf price for that string on that day, Earnings shows how much was taken off.
+- **Old jobs with no price can be sorted from Earnings.** Each one is listed under "Not priced": tap it and say Free, My racket, or Paid with the amount.
+- **A loss reads "−$82.20"**, not "$-82.20".
+
 ## Stringing earnings: hybrids, deleted paid jobs, and totals in the report (2026-11-27)
 
 - **A hybrid now takes string off both strings and costs what it used.** Before, a job written "BG80 / BG66" matched nothing on the shelf: no string came off and its string cost was $0. Each side now takes half a set when you buy that string by the reel, and a whole packet when you only buy it in packets, at the price on the day it was strung. The stock count, the usage rate and Earnings all take the same amounts.

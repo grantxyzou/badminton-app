@@ -42,7 +42,9 @@ export function foldMonths(key: string, months: readonly EarningsMonth[]): Earni
   const strings = new Map<string, EarningsStringMonth>();
   const out: EarningsMonth = {
     month: key, jobs: 0, workCents: 0, collectedCents: 0, owedCents: 0, notInvoicedCents: 0,
-    stringCostCents: 0, sets: 0, unpricedJobs: 0, unknownCostJobs: 0, strings: [], waiting: [],
+    stringCostCents: 0, sets: 0, unpricedJobs: 0, unknownCostJobs: 0,
+    free: { jobs: 0, sets: 0, costCents: 0 }, mine: { jobs: 0, sets: 0, costCents: 0 }, givenUnknownCostJobs: 0,
+    discountJobs: 0, discountCents: 0, unpriced: [], strings: [], waiting: [],
   };
   for (const m of months) {
     out.jobs += m.jobs;
@@ -54,6 +56,15 @@ export function foldMonths(key: string, months: readonly EarningsMonth[]): Earni
     out.sets += m.sets;
     out.unpricedJobs += m.unpricedJobs ?? 0;
     out.unknownCostJobs += m.unknownCostJobs ?? 0;
+    for (const k of ['free', 'mine'] as const) {
+      out[k].jobs += m[k]?.jobs ?? 0;
+      out[k].sets += m[k]?.sets ?? 0;
+      out[k].costCents += m[k]?.costCents ?? 0;
+    }
+    out.givenUnknownCostJobs += m.givenUnknownCostJobs ?? 0;
+    out.discountJobs += m.discountJobs ?? 0;
+    out.discountCents += m.discountCents ?? 0;
+    out.unpriced.push(...(m.unpriced ?? []));
     for (const s of m.strings) {
       const row = strings.get(s.key) ?? { key: s.key, jobs: 0, sets: 0, workCents: 0, costCents: 0 };
       row.jobs += s.jobs;
@@ -66,6 +77,7 @@ export function foldMonths(key: string, months: readonly EarningsMonth[]): Earni
   }
   out.strings = [...strings.values()];
   out.waiting.sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''));
+  out.unpriced.sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''));
   return out;
 }
 

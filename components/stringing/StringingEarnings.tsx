@@ -19,7 +19,8 @@ import { fmtMoney } from '@/lib/fmt';
 import ErrorState from '@/components/primitives/ErrorState';
 import CardSkeleton from '@/components/primitives/CardSkeleton';
 import { ShelfPack } from '@/components/stringing/StringPackImage';
-import type { EarningsMonth, EarningsString, EarningsSummary, WaitingState } from '@/lib/stringingEarnings';
+import SortUnpricedSheet from '@/components/stringing/SortUnpricedSheet';
+import type { EarningsMonth, EarningsString, EarningsSummary, EarningsUnpriced, WaitingState } from '@/lib/stringingEarnings';
 import { comparable, periodsOf, windowAround, type EarningsPeriod, type Grain } from '@/lib/earningsPeriods';
 
 export type EarningsData = EarningsSummary & { now: string };
@@ -38,7 +39,8 @@ function pickIndex(periods: readonly EarningsPeriod[], key: string | null): numb
   return found === -1 ? periods.length - 1 : found;
 }
 
-const money = (cents: number) => fmtMoney(Math.round(cents) / 100);
+// A loss reads "−$82.20", never "$-82.20".
+const money = (cents: number) => (cents < 0 ? `−${fmtMoney(Math.round(-cents) / 100)}` : fmtMoney(Math.round(cents) / 100));
 const DAY_MS = 86_400_000;
 /** A figure prints inside its segment only when the segment is this wide. */
 const INSIDE_SHARE = 0.14;
@@ -168,10 +170,12 @@ export function EarningsLine({ data, error, pick = NEWEST, onOpen, onRetry }: {
 
 // ── The page ───────────────────────────────────────────────────────────────
 
-export default function StringingEarningsPage({ data, error, onRetry, pick: held, onPick }: {
+export default function StringingEarningsPage({ data, error, onRetry, onChanged, pick: held, onPick }: {
   data: EarningsData | null;
   error: boolean;
   onRetry: () => void;
+  /** A job was sorted from here: read the jobs (and with them this page) again. */
+  onChanged?: () => void;
   /** Held by the bench so its line follows; the page keeps its own when not. */
   pick?: EarningsPick;
   onPick?: (pick: EarningsPick) => void;
@@ -245,8 +249,10 @@ export default function StringingEarningsPage({ data, error, onRetry, pick: held
         selected={i - shown.from}
         onPick={(j) => setPicked(shown.from + j)}
       />
+      <Unpriced cur={cur} onChanged={onChanged ?? onRetry} />
       <Waiting cur={cur} now={data.now} />
       <AfterCost cur={cur} />
+      <GivenAway cur={cur} />
       {/* Keyed by period: a simulated price belongs to the period it was tried on. */}
       <ByString key={period.key} cur={cur} strings={data.strings} />
     </>
@@ -376,6 +382,69 @@ function ByPeriod({ title, periods, selected, onPick }: { title: string; periods
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+/**
+ * The strung jobs nobody has priced or marked, to be sorted one by one
+ * (docs/plans/stringing-job-kinds.md): given away, the stringer's own racket,
+ * or paid. Until each is sorted it stays in Work done at $0, which is why the
+ * tile above says how many.
+ */
+function Unpriced({ cur, onChanged }: { cur: EarningsMonth; onChanged: () => void }) {
+  const t = useTranslations('admin.stringing.earnings');
+  const locale = useLocale();
+  const [open, setOpen] = useState<EarningsUnpriced | null>(null);
+  const list = cur.unpriced ?? [];
+  if (list.length === 0) return null;
+  const day = (iso: string | null) => (iso
+    ? new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'America/Vancouver' }).format(new Date(iso))
+    : '');
+  return (
+    <section className="glass-card p-5 flex flex-col gap-1" aria-label={t('sortTitle', { n: list.length })}>
+      <h3 className="section-label" style={{ margin: 0 }}>{t('sortTitle', { n: list.length })}</h3>
+      <p className="fs-sm" style={{ margin: 0, paddingBottom: 'var(--space-2)', color: 'var(--text-muted)' }}>{t('sortHint')}</p>
+      {list.map((u) => (
+        <button key={u.jobId} type="button" className="earn-sort" data-testid="earn-sort" onClick={() => setOpen(u)}>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-05)' }}>
+            <span className="fs-md" style={{ fontWeight: 600 }}>{u.who}</span>
+            <span className="fs-sm" style={{ color: 'var(--text-muted)' }}>{[u.string, day(u.since)].filter(Boolean).join(' · ')}</span>
+          </span>
+          <span className="material-icons icon-md" aria-hidden="true" style={{ color: 'var(--text-muted)' }}>chevron_right</span>
+        </button>
+      ))}
+      {/* Keyed by job: each one opens with nothing chosen. */}
+      <SortUnpricedSheet key={open?.jobId ?? 'none'} job={open} onClose={() => setOpen(null)} onSaved={onChanged} />
+    </section>
+  );
+}
+
+/**
+ * What left the shelf for no charge, and what was taken off the price: said
+ * beside the paid work, never folded into it and never hidden. The last line
+ * is everything counted, the figure the page used to lead with.
+ */
+function GivenAway({ cur }: { cur: EarningsMonth }) {
+  const t = useTranslations('admin.stringing.earnings');
+  const free = cur.free ?? { jobs: 0, sets: 0, costCents: 0 };
+  const mine = cur.mine ?? { jobs: 0, sets: 0, costCents: 0 };
+  const discounts = cur.discountJobs ?? 0;
+  if (free.jobs + mine.jobs + discounts === 0) return null;
+  const overall = cur.workCents - cur.stringCostCents - free.costCents - mine.costCents;
+  return (
+    <section className="glass-card p-5 flex flex-col gap-2" aria-label={t('givenTitle')} data-testid="earn-given">
+      <h3 className="section-label" style={{ margin: 0, paddingBottom: 'var(--space-2)' }}>{t('givenTitle')}</h3>
+      <div className="earn-kv" style={{ padding: 0 }}>
+        {free.jobs > 0 && (<><span>{t('givenFree', { n: free.jobs })}</span><span>{t('ofString', { amount: money(free.costCents) })}</span></>)}
+        {mine.jobs > 0 && (<><span>{t('givenMine', { n: mine.jobs })}</span><span>{t('ofString', { amount: money(mine.costCents) })}</span></>)}
+        {discounts > 0 && (<><span>{t('givenDiscount', { n: discounts })}</span><span>{t('off', { amount: money(cur.discountCents ?? 0) })}</span></>)}
+        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{t('overall')}</span>
+        <span className={overall < 0 ? 'earn-down' : undefined} style={{ fontWeight: 600 }}>{money(overall)}</span>
+      </div>
+      {(cur.givenUnknownCostJobs ?? 0) > 0 && (
+        <span className="fs-sm earn-warn">{t('unknownCost', { n: cur.givenUnknownCostJobs })}</span>
+      )}
     </section>
   );
 }

@@ -7,6 +7,7 @@ import type { CatalogItem, StringPurchase, StringingJob } from './types';
 import { isReelColourId, type ReelColourId } from './stringPalette';
 
 export * from './stringStockMath';
+import { noChargeOf } from './stringingCharge';
 import { MAX_UNITS, MAX_METRES_PER_UNIT, MAX_COST_CENTS, STRUNG_STATUSES, strungAtOf } from './stringStockMath';
 
 /**
@@ -176,6 +177,12 @@ export interface StringUse {
    * field skip the row instead of taking a set off the shelf for it.
    */
   ownString?: true;
+  /** The job was given away or was the stringer's own racket
+   *  (docs/plans/stringing-job-kinds.md), so its string still counts under
+   *  "given away" after it is deleted. Additive. */
+  noCharge?: 'free' | 'mine';
+  /** The shelf's price of the day, beside a paid job's own, so its discount is kept. Additive. */
+  listCents?: number;
 }
 
 /** A job's string has gone in, and it was the club's: deleting it must leave
@@ -189,14 +196,17 @@ export function usesASet(job: Pick<StringingJob, 'status' | 'ownString'>): boole
  * its money stays earned: a job whose string went in and was PAID, the
  * player's own string included.
  */
-export function leavesAUse(job: Pick<StringingJob, 'status' | 'ownString' | 'paidAt' | 'priceCents'>): boolean {
+export function leavesAUse(job: Pick<StringingJob, 'status' | 'ownString' | 'paidAt' | 'priceCents'> & Partial<Pick<StringingJob, 'noCharge'>>): boolean {
   if (usesASet(job)) return true;
-  return STRUNG_STATUSES.has(job.status) && typeof job.paidAt === 'string' && job.paidAt.length > 0 && typeof job.priceCents === 'number' && job.priceCents > 0;
+  if (!STRUNG_STATUSES.has(job.status)) return false;
+  // Given away with the player's own string: no set, but still a job given.
+  if (noChargeOf({ priceCents: job.priceCents ?? null, noCharge: job.noCharge })) return true;
+  return typeof job.paidAt === 'string' && job.paidAt.length > 0 && typeof job.priceCents === 'number' && job.priceCents > 0;
 }
 
 export async function recordStringUse(
   scope: GroupScope,
-  job: Pick<StringingJob, 'id' | 'stringLabel' | 'stringColor' | 'history'> & Partial<Pick<StringingJob, 'priceCents' | 'paidAt' | 'createdAt' | 'ownString'>>,
+  job: Pick<StringingJob, 'id' | 'stringLabel' | 'stringColor' | 'history'> & Partial<Pick<StringingJob, 'priceCents' | 'paidAt' | 'createdAt' | 'ownString' | 'noCharge' | 'listCents'>>,
 ): Promise<void> {
   await ensureClubSettings();
   const strungAt = strungAtOf(job);
@@ -210,10 +220,11 @@ export async function recordStringUse(
     ...(strungAt ? { strungAt } : {}),
     deletedAt: new Date().toISOString(),
     ...(typeof job.paidAt === 'string' && job.paidAt && typeof job.priceCents === 'number' && job.priceCents > 0
-      ? { priceCents: job.priceCents, paidAt: job.paidAt }
+      ? { priceCents: job.priceCents, paidAt: job.paidAt, ...(typeof job.listCents === 'number' ? { listCents: job.listCents } : {}) }
       : {}),
     ...(job.createdAt ? { createdAt: job.createdAt } : {}),
     ...(own ? { ownString: true as const } : {}),
+    ...(noChargeOf({ priceCents: job.priceCents ?? null, noCharge: job.noCharge }) ? { noCharge: job.noCharge } : {}),
   };
   await scope.upsert('clubSettings', doc);
 }

@@ -15,6 +15,7 @@ from 2026-10-09 to 2026-11-10; giving gift cards is an organiser's now, below.)
 | Pay | Self-report "I paid" on their own row | Same | Mark anyone paid, cover (absorb / resplit), settle |
 | Stringing | Request a job, accept/decline a price change, see their own job and what they owe | See jobs assigned to them **and requests nobody has taken**, with no prices; **take** an untaken request for themselves; move their job's **status** along; nudged about a request still waiting after 48 hours; **rename a shelf string and set its reel colours** (2026-11-12) | The whole bench: claim, assign (only to a `canString` member), price, propose, mark paid, archive |
 | Gift cards | Redeem one into their own credit | — | An **organiser** only (2026-11-10; with groups off, every admin): mint from the console or Profile → "Give a gift card" (10 a day there), and read every card's record: who made it, who redeemed it, when, how much is used and left. An admin who is not an organiser gets `organiser_only`. |
+| Weekly report key | — | — | An **organiser** only (2026-12-04; with groups off, every admin): create or replace the key the report helper reads the club's totals with, which now include income. BPM's is also the operator's alone. An admin who is not an organiser gets `organiser_only`, and Admin → Metrics says so in place of the button. |
 | Sessions, birds, settings, members | — | — | Everything under `/api/admin/*`, `session/*`, `birds*`, `members` writes |
 
 ## Player

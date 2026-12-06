@@ -10,7 +10,10 @@ import type { EarningsMonth } from '@/lib/stringingEarnings';
 
 const m = (month: string, workCents: number, o: Partial<EarningsMonth> = {}): EarningsMonth => ({
   month, jobs: 1, workCents, collectedCents: workCents, owedCents: 0, notInvoicedCents: 0,
-  stringCostCents: 500, sets: 1, unpricedJobs: 0, unknownCostJobs: 0, strings: [{ key: 's:BG80', jobs: 1, sets: 1, workCents, costCents: 500 }], waiting: [], ...o,
+  stringCostCents: 500, sets: 1, unpricedJobs: 0, unknownCostJobs: 0,
+  free: { jobs: 0, sets: 0, costCents: 0 }, mine: { jobs: 0, sets: 0, costCents: 0 }, givenUnknownCostJobs: 0,
+  discountJobs: 0, discountCents: 0, unpriced: [],
+  strings: [{ key: 's:BG80', jobs: 1, sets: 1, workCents, costCents: 500 }], waiting: [], ...o,
 });
 
 const months = [m('2025-11', 1000), m('2025-12', 2000), m('2026-01', 3000), m('2026-02', 4000)];
@@ -85,5 +88,18 @@ describe('comparable', () => {
     expect(comparable(y[0], y[0]).partial).toBe(false);
     const ms = periodsOf(year, 'month');
     expect(comparable(ms[ms.length - 1], ms[ms.length - 2]).total.workCents).toBe(2000);
+  });
+  it('adds up what was given away, the discounts and the jobs still to sort', () => {
+    const q = foldMonths('2026-Q4', [
+      m('2026-10', 1000, { free: { jobs: 2, sets: 2, costCents: 1800 }, discountJobs: 1, discountCents: 800,
+        unpriced: [{ jobId: 'b', memberId: 'm', jobNo: 'J-2', who: 'Lin', string: 'BG80', since: '2026-10-20T00:00:00Z' }] }),
+      m('2026-11', 2000, { free: { jobs: 1, sets: 1, costCents: 900 }, mine: { jobs: 1, sets: 0.5, costCents: 450 }, givenUnknownCostJobs: 1,
+        unpriced: [{ jobId: 'a', memberId: 'm', jobNo: 'J-1', who: 'Lin', string: 'BG80', since: '2026-10-02T00:00:00Z' }] }),
+    ]);
+    expect(q.free).toEqual({ jobs: 3, sets: 3, costCents: 2700 });
+    expect(q.mine).toEqual({ jobs: 1, sets: 0.5, costCents: 450 });
+    expect(q).toMatchObject({ givenUnknownCostJobs: 1, discountJobs: 1, discountCents: 800 });
+    // Oldest first, whichever month listed it.
+    expect(q.unpriced.map((u) => u.jobId)).toEqual(['a', 'b']);
   });
 });
