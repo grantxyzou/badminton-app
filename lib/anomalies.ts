@@ -52,6 +52,23 @@ export function deadlineOffsetHours(session: Session): number | null {
 }
 
 /**
+ * Hours BEFORE the session's start that sign-ups were opened, from the
+ * `signupOpenedAt` stamp `PUT /api/session` writes on the first flip to open.
+ * Positive is the normal case (opened Monday for a Thursday session is about
+ * 72); negative means they were opened after the start. `0` when the session
+ * never recorded an opening (one that was never opened, or a doc from before
+ * the stamp existed), which is what every snapshot held until 2026-12-07,
+ * when the advance route still hardcoded it.
+ */
+export function signupOpensOffsetHours(session: Session): number {
+  if (!session.datetime || !session.signupOpenedAt) return 0;
+  const start = new Date(session.datetime).getTime();
+  const opened = new Date(session.signupOpenedAt).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(opened)) return 0;
+  return Math.round(((start - opened) / MS_PER_HOUR) * 100) / 100;
+}
+
+/**
  * What the snapshot says about last week's deadline. Three answers, and the
  * first two are not the same thing:
  *

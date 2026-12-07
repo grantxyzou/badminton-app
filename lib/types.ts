@@ -15,7 +15,9 @@ export interface PrevSessionSnapshot {
    *  `detectSettingsDrift` reads as none too — a deadline at the session's
    *  own start closes nothing. */
   deadlineOffsetHours: number | null;
-  /** Hours before session start that signup-open was set (if recorded). 0 if signup was opened immediately. */
+  /** Hours before the session's start that sign-ups were opened (`signupOpensOffsetHours`
+   *  in `lib/anomalies.ts`). `0` when no opening was recorded, and in every
+   *  snapshot written before 2026-12-07, when it was hardcoded. */
   signupOpensOffsetHours: number;
 }
 
@@ -75,10 +77,9 @@ export interface Session {
    *  so retro edits to courts/birds don't redefine what already-paid players paid for. */
   settled?: SettledSnapshot;
   /** ISO timestamp of the first time signupOpen flipped false -> true. Written
-   *  by PUT /api/session alongside the flip. This is the value
-   *  `calculateSignupOpensOffset` in the advance route wants (it currently
-   *  hardcodes 0 for want of it) — wiring that up is deliberately left for a
-   *  follow-up so this stays a notification change. */
+   *  by PUT /api/session alongside the flip. The advance route reads it
+   *  through `signupOpensOffsetHours` (`lib/anomalies.ts`) into the outgoing
+   *  session's snapshot. */
   signupOpenedAt?: string;
   /** ISO timestamp of the sign-up-open push send. Presence means "already
    *  notified for this session" — toggling sign-ups closed and open again does

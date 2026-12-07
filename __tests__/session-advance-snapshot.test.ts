@@ -46,6 +46,39 @@ describe('POST /api/session/advance — snapshot fields', () => {
     expect(Array.isArray(body.anomaliesAtAdvance)).toBe(true);
   });
 
+  // The snapshot hardcoded 0 here until 2026-12-07 ("the only TODO left in
+  // the code"): the stamp it needed, `signupOpenedAt`, has been written by
+  // PUT /api/session since the sign-ups-open push.
+  it('records how long before the start sign-ups opened', async () => {
+    seedPointer('session-2026-04-29');
+    seedSession('session-2026-04-29', {
+      courts: 2,
+      costPerCourt: 30,
+      maxPlayers: 12,
+      datetime: '2026-04-29T20:00:00-07:00',
+      signupOpenedAt: '2026-04-27T02:30:00.000Z', // Sunday 19:30 Pacific: 72.5 hours before
+    });
+    const res = await ADVANCE(makeAdminRequest('POST', 'http://localhost:3000/api/session/advance', {
+      datetime: '2026-05-06T20:00:00-07:00',
+      courts: 2,
+      maxPlayers: 12,
+    }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).prevSnapshot.signupOpensOffsetHours).toBe(72.5);
+  });
+
+  it('records 0 for a session whose opening was never stamped', async () => {
+    seedPointer('session-2026-04-29');
+    seedSession('session-2026-04-29', { courts: 2, costPerCourt: 30, maxPlayers: 12, datetime: '2026-04-29T20:00:00-07:00' });
+    const res = await ADVANCE(makeAdminRequest('POST', 'http://localhost:3000/api/session/advance', {
+      datetime: '2026-05-06T20:00:00-07:00',
+      courts: 2,
+      maxPlayers: 12,
+    }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).prevSnapshot.signupOpensOffsetHours).toBe(0);
+  });
+
   it('carries title + venue from the POST body onto the new session', async () => {
     seedPointer('session-2026-04-29');
     seedSession('session-2026-04-29', { courts: 2, costPerCourt: 30, maxPlayers: 12 });
