@@ -124,6 +124,7 @@ Nothing here changes what you see. It removes four leftovers the "replace in pla
 
 ## Unreleased
 
+- **The "Move to the app" link no longer has a switch behind it** (2026-12-05). It has been on for everyone since 2026-10-07; the two routes behind it, and the Profile and notification rows, are now simply part of the app. Nothing looks different.
 - **Home's "Balance" card is called "Payment"** (付款 in Chinese; Grant, 2026-11-23), and the help guide says so.
 - **The small links on the sign-in screens have no underline** ("Other ways", "Can't sign in?", "Forgot your PIN?" and the rest; Grant, 2026-11-23). Links elsewhere in the app keep theirs.
 - **The tagline under the logo is centred under the whole logo**, `bpm` and the shuttle together, in English and Chinese (Grant, 2026-11-22). It used to start at the `b`'s left edge, so the English line ran off to the right and the Chinese one sat left of centre.
