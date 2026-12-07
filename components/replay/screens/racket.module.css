@@ -74,6 +74,8 @@
   margin-top: 14px;
 }
 .title span { display: block; }
+.titleM { font-size: 24px; }
+.titleS { font-size: 20px; }
 .titleIn { animation: replay-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 1.2s both; }
 .hint {
   position: absolute;
@@ -256,6 +258,8 @@
   font-size: 21px;
   line-height: 1.05;
 }
+.modelM { font-size: 16px; }
+.modelS { font-size: 14px; }
 .chip {
   display: inline-flex;
   flex: none;
@@ -302,9 +306,8 @@
 .specValue {
   font-size: 11px;
   font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 /* Back of the card. */
@@ -379,11 +382,17 @@
   font-weight: 600;
   color: #b9a774;
 }
-.meters {
+.lower {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  top: 200px;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.meters {
+  padding: 0 4px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -412,22 +421,17 @@
   box-shadow: 0 0 8px rgba(255, 200, 80, 0.45);
 }
 .lastStrung {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  margin: 0;
   padding: 7px 10px;
   border-radius: 10px;
   background: linear-gradient(90deg, rgba(255, 214, 120, 0.16), rgba(255, 214, 120, 0.06));
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.3;
   color: #f6f1e3;
+  overflow-wrap: anywhere;
 }
-.lastStrung span:first-child { color: #e3b341; flex: none; }
-.lastStrung span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lastStrung span { color: #e3b341; }
 
 /* X4b: the back with no string yet. */
 .plus {
@@ -681,9 +685,8 @@
   color: #f6f1e3;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
   padding: 0 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 .ribbon {
   display: inline-block;

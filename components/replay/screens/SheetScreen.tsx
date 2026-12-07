@@ -1,10 +1,12 @@
 'use client';
 
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { SHUTTLE_SRC } from '@/components/launch/LaunchArt';
 import type { ScreenProps } from '../types';
-import { sheetValues, type ReplayT } from '../shareCards';
+import { firstName, sheetValues, type ReplayT } from '../shareCards';
 import { PIN_SRC } from '../useReplayShare';
+import { sizeStep } from '../fitSize';
 import base from '../replay.module.css';
 import s from './sheet.module.css';
 
@@ -43,6 +45,7 @@ export default function SheetScreen({ data, onShare, sharing }: ScreenProps) {
   const locale = useLocale();
   const { nights, day, hours, game, regulars, racket, str, strLabel, next } = sheetValues(data, tr, locale);
   const pins = pinLayout(nights);
+  const { colRef, wrapRef, sheetRef, buttonRef, scale } = useFitAbove();
 
   const fields: { key: string; label: string; value: string; size: string }[] = [];
   if (hours)
@@ -64,21 +67,23 @@ export default function SheetScreen({ data, onShare, sharing }: ScreenProps) {
       key: 'racket',
       label: t('racket'),
       value: racket,
-      size: s.handS,
+      size: [s.handS, s.handS, s.handXS][sizeStep(racket, 14, 22)],
     });
-  if (str) fields.push({ key: 'string', label: strLabel, value: str, size: s.handS });
+  if (str) fields.push({ key: 'string', label: strLabel, value: str, size: [s.handS, s.handS, s.handXS][sizeStep(str, 14, 22)] });
 
   return (
     <div className={`${base.yx} ${s.root}`}>
+      {/* The head and the sheet stack, so a heading that wraps pushes the sheet down instead of hiding under it. */}
+      <div className={s.col} ref={colRef}>
       <div className={s.head}>
-        <div className={`${base.kicker} ${base.in}`}>{t('wrap', { name: data.name })}</div>
+        <div className={`${base.kicker} ${base.in} ${s.kicker}`}>{t('wrap', { name: firstName(data.name) })}</div>
         <div className={`${base.disp} ${base.in} ${s.title}`} style={{ animationDelay: '200ms' }}>
           {t('season', { season: String(data.season) })}
         </div>
       </div>
 
-      <div className={s.wrap}>
-        <div className={s.sheet}>
+      <div className={s.wrap} ref={wrapRef}>
+        <div className={s.sheet} ref={sheetRef} style={scale < 1 ? { transform: `scale(${scale})`, transformOrigin: 'top center' } : undefined}>
           <div className={s.sheetHead}>
             <div style={{ minWidth: 0 }}>
               <div className={s.label}>{t('kicker', { club: data.club, day })}</div>
@@ -90,7 +95,7 @@ export default function SheetScreen({ data, onShare, sharing }: ScreenProps) {
           <div className={s.grid}>
             <div className={`${s.field} ${game ? '' : s.wide}`}>
               <div className={s.label}>{t('player')}</div>
-              <div className={`${s.hand} ${s.handL}`}>{data.name}</div>
+              <div className={`${s.hand} ${[s.handL, s.handM, s.handS][sizeStep(data.name, 12, 20)]}`}>{data.name}</div>
             </div>
             {game && (
               <div className={s.field}>
@@ -171,8 +176,9 @@ export default function SheetScreen({ data, onShare, sharing }: ScreenProps) {
           </div>
         </div>
       </div>
+      </div>
 
-      <button type="button" className={`${base.btn} ${base.goldBtn}`} onClick={onShare} disabled={sharing} aria-busy={sharing}>
+      <button type="button" ref={buttonRef} className={`${base.btn} ${base.goldBtn}`} onClick={onShare} disabled={sharing} aria-busy={sharing}>
         <span className={`material-icons ${s.shareIcon}`} aria-hidden="true">
           ios_share
         </span>
@@ -182,3 +188,37 @@ export default function SheetScreen({ data, onShare, sharing }: ScreenProps) {
     </div>
   );
 }
+
+/**
+ * A long name, racket or string makes the sheet taller than the room above
+ * the share button. Rather than cut a word or hide the last row behind the
+ * button, the whole sheet scales down until it fits, every word still on it.
+ * Measured in layout pixels (offsetTop and offsetHeight ignore transforms),
+ * again once the fonts have loaded, since they change the height.
+ */
+function useFitAbove() {
+  const col = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!col.current || !wrap.current || !sheet.current || !button.current) return;
+      const top = col.current.offsetTop + wrap.current.offsetTop;
+      const room = button.current.offsetTop - FIT_GAP - top;
+      const height = sheet.current.offsetHeight;
+      setScale(height > room && room > 0 ? room / height : 1);
+    };
+    measure();
+    let live = true;
+    document.fonts?.ready.then(() => live && measure()).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return { colRef: col, wrapRef: wrap, sheetRef: sheet, buttonRef: button, scale };
+}
+
+/** The space kept between the sheet's foot and the share button. */
+const FIT_GAP = 10;

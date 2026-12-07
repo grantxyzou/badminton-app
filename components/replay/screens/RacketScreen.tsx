@@ -6,6 +6,7 @@ import { racketSrc } from '@/lib/racketLook';
 import { stringPackSrc } from '@/lib/stringPackSrc';
 import { SHUTTLE_SRC } from '@/components/launch/LaunchArt';
 import type { ReplayRacket, ReplayString } from '@/lib/replaySeason';
+import { sizeStep } from '../fitSize';
 import { deckStrings } from '../screens';
 import type { ScreenProps } from '../types';
 import base from '../replay.module.css';
@@ -121,7 +122,7 @@ export default function RacketScreen({ data, onOpenTab }: ScreenProps) {
                 <span>{t('sealedLine2')}</span>
               </div>
             ) : (
-              <div className={`${base.disp} ${local.title} ${strings.length > 0 ? local.titleIn : ''}`}>
+              <div className={`${base.disp} ${local.title} ${TITLE_SIZE[sizeStep(racket.model, 16, 24)]} ${strings.length > 0 ? local.titleIn : ''}`}>
                 <span>{t('modelLine', { model: racket.model })}</span>
                 <span>{t('solidChoice')}</span>
               </div>
@@ -264,7 +265,7 @@ function CardFront({ t, racket: r, label: lab }: { t: T; racket: ReplayRacket; l
         <div className={local.top}>
           <div>
             {r.brand && <div className={local.make}>{r.brand}</div>}
-            <div className={`${base.disp} ${local.model}`}>{r.model}</div>
+            <div className={`${base.disp} ${local.model} ${MODEL_SIZE[sizeStep(r.model, 14, 22)]}`}>{r.model}</div>
           </div>
           {style && <span className={local.chip}>{style}</span>}
         </div>
@@ -303,7 +304,7 @@ function StringCard({ t, s, club, locale: loc }: { t: T; s: ReplayString; club: 
         <div className={local.holo} style={{ ['--holo' as string]: '0.3' }} />
         <div className={local.backTop}>
           <div className={local.label}>{s.inRacket ? t('strungWith') : t('alsoStrung')}</div>
-          <div className={`${base.disp} ${local.model}`}>{s.label}</div>
+          <div className={`${base.disp} ${local.model} ${MODEL_SIZE[sizeStep(s.label, 16, 24)]}`}>{s.label}</div>
         </div>
         <div className={local.packGlow} />
         {pack ? (
@@ -333,6 +334,8 @@ function StringCard({ t, s, club, locale: loc }: { t: T; s: ReplayString; club: 
             </>
           )}
         </div>
+        {/* From the card's foot up: a long "last strung" line lifts the meters rather than covering them. */}
+        <div className={local.lower}>
         {meters.length > 0 && (
           <div className={local.meters}>
             {meters.map(({ key, name, v }) => (
@@ -346,13 +349,13 @@ function StringCard({ t, s, club, locale: loc }: { t: T; s: ReplayString; club: 
             ))}
           </div>
         )}
-        <div className={local.sheen} />
         {s.lastStrungAt && (
-          <div className={local.lastStrung}>
-            <span>{t('lastStrung')}</span>
-            <span>{t('lastStrungAt', { date: shortDate(s.lastStrungAt, loc), club })}</span>
-          </div>
+          <p className={local.lastStrung}>
+            <span>{t('lastStrung')}</span> {t('lastStrungAt', { date: shortDate(s.lastStrungAt, loc), club })}
+          </p>
         )}
+        </div>
+        <div className={local.sheen} />
       </div>
     </div>
   );
@@ -441,6 +444,10 @@ function summary(t: T, r: ReplayRacket, strings: readonly ReplayString[], club: 
   }
   return parts.join(' ');
 }
+
+/** A long name steps down a size (fitSize.ts): index 0 is the full size. */
+const TITLE_SIZE = ['', local.titleM, local.titleS] as const;
+const MODEL_SIZE = ['', local.modelM, local.modelS] as const;
 
 function shortDate(iso: string, locale: string): string {
   const d = new Date(iso);
