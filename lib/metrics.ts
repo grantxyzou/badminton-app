@@ -6,6 +6,7 @@ import { computeClubMetrics, USAGE_RECORDED_FROM, SKILL_SINCE, type ClubMetrics,
 import { isUnclaimed } from './claimLinks';
 import { readStringReports } from './stringStockReport';
 import { lastReconcile } from './ledgerReconcile';
+import { isFlagOn } from './flags';
 
 /**
  * The ONE place club metrics are read (docs/plans/usage-metrics.md). The admin
@@ -296,8 +297,10 @@ export async function clubMetrics(groupId: string, sessionsShown: SessionsShown,
     ),
   });
   // The last Ledger check, as counts only (no ids, no cents): the daily
-  // health check reads it through the reports key.
-  const reconcile = await lastReconcile(groupId);
+  // health check reads it through the reports key. `null` with the mirror
+  // off, as in the payments inbox: a stored check would only age, and read
+  // as a stale one.
+  const reconcile = isFlagOn('NEXT_PUBLIC_FLAG_LEDGER_MIRROR') ? await lastReconcile(groupId) : null;
   let ledgerCheck: LedgerCheckReport | null = null;
   if (reconcile) {
     // A null-prototype tally: the codes are the server's own, but a map

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   resetMockStore,
   setupAdminPin,
@@ -78,6 +78,29 @@ describe('GET /api/reports/metrics', () => {
 });
 
 describe('the Ledger check in the report', () => {
+  const mirrorBefore = process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
+  beforeEach(() => { process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR = 'true'; });
+  afterEach(() => {
+    if (mirrorBefore === undefined) delete process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
+    else process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR = mirrorBefore;
+  });
+
+  it('is null with the mirror off, even when a check is stored', async () => {
+    delete process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
+    seedDoc('clubSettings', {
+      id: 'payments-inbox',
+      groupId: 'bpm',
+      lastReconcileAt: ago(40),
+      lastReconcileChecked: 3,
+      lastReconcileUnlisted: 0,
+      lastReconcileTruncated: false,
+      lastReconcileMismatches: [],
+    });
+    const key = await mintReportsKey('bpm');
+    const report = await (await metricsGET(withKey(`${BASE}/reports/metrics`, key))).json();
+    expect(report.ledgerCheck).toBeNull();
+  });
+
   it('is null before a check has run, then counts by reason with no ids or cents', async () => {
     const key = await mintReportsKey('bpm');
     const before = await (await metricsGET(withKey(`${BASE}/reports/metrics`, key))).json();
