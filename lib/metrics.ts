@@ -2,9 +2,10 @@ import { getContainer, ensureContainer } from './cosmos';
 import { groupScope } from './groupScope';
 import { rosterMembers } from './roster';
 import { USAGE_KINDS, ERROR_KINDS, TIMING_KINDS } from './events';
-import { computeClubMetrics, USAGE_RECORDED_FROM, SKILL_SINCE, type ClubMetrics, type MetricsPlayer, type MetricsSession } from './metricsMath';
+import { computeClubMetrics, USAGE_RECORDED_FROM, SKILL_SINCE, type ClubMetrics, type LedgerCheckReport, type MetricsPlayer, type MetricsSession } from './metricsMath';
 import { isUnclaimed } from './claimLinks';
 import { readStringReports } from './stringStockReport';
+import { lastReconcile } from './ledgerReconcile';
 
 /**
  * The ONE place club metrics are read (docs/plans/usage-metrics.md). The admin
@@ -294,5 +295,23 @@ export async function clubMetrics(groupId: string, sessionsShown: SessionsShown,
         : [],
     ),
   });
-  return { ...metrics, stringShelf, stringEarnings };
+  // The last Ledger check, as counts only (no ids, no cents): the daily
+  // health check reads it through the reports key.
+  const reconcile = await lastReconcile(groupId);
+  let ledgerCheck: LedgerCheckReport | null = null;
+  if (reconcile) {
+    // A null-prototype tally: the codes are the server's own, but a map
+    // keyed by text never inherits from Object.prototype here.
+    const byCode: Record<string, number> = Object.create(null);
+    for (const m of reconcile.mismatches) byCode[m.code] = (byCode[m.code] ?? 0) + 1;
+    ledgerCheck = {
+      at: reconcile.at,
+      checked: reconcile.checked,
+      mismatches: reconcile.mismatches.length,
+      byCode,
+      unlisted: reconcile.unlisted,
+      truncated: reconcile.truncated,
+    };
+  }
+  return { ...metrics, stringShelf, stringEarnings, ledgerCheck };
 }

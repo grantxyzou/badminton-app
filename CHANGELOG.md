@@ -124,6 +124,7 @@ Nothing here changes what you see. It removes four leftovers the "replace in pla
 
 ## Unreleased
 
+- **The key-protected metrics report carries the last Ledger check** (2026-12-07): when it ran, how many people it checked, and how many lines disagreed by reason, as counts with no member ids or amounts (`ledgerCheck`, `lib/metrics.ts`). The daily health routine reads it so a red or stale check reaches Grant's phone instead of waiting for someone to open the ledger.
 - **The "Move to the app" link no longer has a switch behind it** (2026-12-05). It has been on for everyone since 2026-10-07; the two routes behind it, and the Profile and notification rows, are now simply part of the app. Nothing looks different.
 - **Home's "Balance" card is called "Payment"** (付款 in Chinese; Grant, 2026-11-23), and the help guide says so.
 - **The small links on the sign-in screens have no underline** ("Other ways", "Can't sign in?", "Forgot your PIN?" and the rest; Grant, 2026-11-23). Links elsewhere in the app keep theirs.
