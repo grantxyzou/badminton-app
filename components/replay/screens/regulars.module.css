@@ -59,7 +59,7 @@
 .second { top: 352px; }
 .only { top: 290px; }
 .body { min-width: 0; flex: 1; }
-.name { font-size: 22px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name { font-size: 22px; line-height: 1.05; overflow-wrap: anywhere; }
 .countRow { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
 .num { font-size: 40px; line-height: 0.9; }
 .sub { font-size: 14px; font-weight: 600; color: #f3e7c4; white-space: nowrap; }

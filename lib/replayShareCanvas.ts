@@ -81,7 +81,6 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-/** One line no wider than `max`, shortened with an ellipsis past it. */
 /** Sets the largest font from `size` down to `min` at which `text` fits in `max`. */
 function shrinkTo(ctx: CanvasRenderingContext2D, text: string, max: number, font: (px: number) => string, size: number, min: number): void {
   let px = size;
@@ -92,11 +91,22 @@ function shrinkTo(ctx: CanvasRenderingContext2D, text: string, max: number, font
   }
 }
 
-function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
-  if (ctx.measureText(text).width <= max) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
-  return `${t.trimEnd()}…`;
+/**
+ * One line no wider than `max`, and every word of it shows: nothing is cut
+ * to an ellipsis. With a `font`, it steps down from `size` to `min` first;
+ * whatever is still too wide is drawn a little narrower (the canvas's own
+ * maxWidth), never shortened.
+ */
+function fillLine(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  max: number,
+  font?: { face: (px: number) => string; size: number; min: number },
+): void {
+  if (font) shrinkTo(ctx, text, max, font.face, font.size, font.min);
+  ctx.fillText(text, x, y, max);
 }
 
 /** Pins per row and their size, for how many nights there are to pin. */
@@ -141,8 +151,7 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
   ctx.fillStyle = INK.text;
   // A long name shrinks the line before anything is cut from it.
   const titleW = REPLAY_SHARE_W - SHEET_X * 2;
-  shrinkTo(ctx, c.title, titleW, (px) => `700 ${px}px ${F.display}`, 30, 22);
-  ctx.fillText(fit(ctx, c.title, titleW), SHEET_X, y);
+  fillLine(ctx, c.title, SHEET_X, y, titleW, { face: (px) => `700 ${px}px ${F.display}`, size: 30, min: 20 });
 
   // The sheet.
   const grid = pinGrid(c.pins);
@@ -170,15 +179,14 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
   const inner = SHEET_W - 32;
   let sy = top + 22;
   ctx.fillStyle = INK.inkSoft;
-  ctx.font = `700 8.5px ${F.sans}`;
-  ctx.fillText(fit(ctx, c.kicker.toUpperCase(), inner), x0, sy);
+  fillLine(ctx, c.kicker.toUpperCase(), x0, sy, inner, { face: (px) => `700 ${px}px ${F.sans}`, size: 8.5, min: 7 });
   sy += 24;
   ctx.fillStyle = INK.ink;
   ctx.font = `700 20px ${F.display}`;
   const year = c.seal[1];
   const yearW = ctx.measureText(year).width;
-  ctx.fillText(fit(ctx, c.heading, inner - yearW - 12), x0, sy);
   ctx.fillText(year, x0 + inner - yearW, sy);
+  fillLine(ctx, c.heading, x0, sy, inner - yearW - 12, { face: (px) => `700 ${px}px ${F.display}`, size: 20, min: 15 });
   ctx.fillRect(x0, sy + 9, inner, 1);
   ctx.fillRect(x0, sy + 12, inner, 1);
   sy += 18;
@@ -186,8 +194,7 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
   if (grid.rows > 0) {
     sy += 18;
     ctx.fillStyle = INK.inkSoft;
-    ctx.font = `700 8.5px ${F.sans}`;
-    ctx.fillText(fit(ctx, c.pinsLabel.toUpperCase(), inner), x0, sy);
+    fillLine(ctx, c.pinsLabel.toUpperCase(), x0, sy, inner, { face: (px) => `700 ${px}px ${F.sans}`, size: 8.5, min: 7 });
     sy += 6;
     const felt = ctx.createLinearGradient(0, sy, 0, sy + feltH);
     felt.addColorStop(0, INK.felt);
@@ -221,11 +228,9 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
     const cx = x0 + (i % 2) * (colW + 14);
     const cy = sy + Math.floor(i / 2) * rowH;
     ctx.fillStyle = INK.inkSoft;
-    ctx.font = `700 8.5px ${F.sans}`;
-    ctx.fillText(fit(ctx, row.label.toUpperCase(), colW), cx, cy + 12);
+    fillLine(ctx, row.label.toUpperCase(), cx, cy + 12, colW, { face: (px) => `700 ${px}px ${F.sans}`, size: 8.5, min: 7 });
     ctx.fillStyle = INK.pen;
-    shrinkTo(ctx, row.value, colW, (px) => `700 ${px}px ${F.display}`, 18, 12);
-    ctx.fillText(fit(ctx, row.value, colW), cx, cy + 34);
+    fillLine(ctx, row.value, cx, cy + 34, colW, { face: (px) => `700 ${px}px ${F.display}`, size: 18, min: 11 });
     ctx.fillStyle = INK.rule;
     ctx.fillRect(cx, cy + 41, colW, 1);
   });
@@ -251,8 +256,8 @@ export function drawReplayShare(canvas: HTMLCanvasElement, c: ReplayShareContent
   if (art.bird) ctx.drawImage(art.bird, -10, -24, 20, 20);
   ctx.fillStyle = INK.sealInk;
   ctx.textAlign = 'center';
+  fillLine(ctx, c.seal[0].toUpperCase(), 0, 8, 54, { face: (px) => `700 ${px}px ${F.sans}`, size: 7, min: 5 });
   ctx.font = `700 7px ${F.sans}`;
-  ctx.fillText(fit(ctx, c.seal[0].toUpperCase(), 54), 0, 8);
   ctx.fillText(c.seal[1], 0, 18);
   ctx.restore();
   ctx.textAlign = 'left';
@@ -292,8 +297,8 @@ export interface ReplayFactArt {
   shuttle: CanvasImageSource | null;
 }
 
-/** Words broken onto lines no wider than `max`, at most `maxLines` (the last one shortened). */
-function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, maxLines: number): string[] {
+/** Words broken onto lines no wider than `max`, at the font already set. */
+function breakLines(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
   const out: string[] = [];
   for (const para of text.split('\n')) {
     // A language written without spaces breaks between any two characters.
@@ -309,12 +314,24 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, maxLines
     }
     if (line) out.push(line);
   }
-  if (out.length > maxLines) {
-    const kept = out.slice(0, maxLines);
-    kept[maxLines - 1] = fit(ctx, `${kept[maxLines - 1]}…`, max);
-    return kept;
+  return out;
+}
+
+/**
+ * Words broken onto lines no wider than `max`. The font steps down from
+ * `size` toward `min` until they take at most `maxLines`; at `min` every
+ * line is kept, however many. No word is ever dropped for an ellipsis.
+ */
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number, maxLines: number, face: (px: number) => string, size: number, min: number): string[] {
+  let px = size;
+  ctx.font = face(px);
+  let lines = breakLines(ctx, text, max);
+  while (lines.length > maxLines && px > min) {
+    px -= 1;
+    ctx.font = face(px);
+    lines = breakLines(ctx, text, max);
   }
-  return out.map((l) => fit(ctx, l, max));
+  return lines;
 }
 
 /** Draws one screen's fact onto `canvas`, sized 1080 × 1920. */
@@ -379,18 +396,16 @@ export function drawReplayFact(canvas: HTMLCanvasElement, c: ReplayFactContent, 
   ctx.fillText(c.brand.toUpperCase().split('').join(String.fromCharCode(8202)), X + 26, y);
 
   y += 52;
-  ctx.font = `600 15px ${F.sans}`;
-  for (const l of wrap(ctx, c.kicker, W, 2)) {
-    ctx.fillText(l, X, y);
+  for (const l of wrap(ctx, c.kicker, W, 2, (px) => `600 ${px}px ${F.sans}`, 15, 12)) {
+    ctx.fillText(l, X, y, W);
     y += 20;
   }
 
   if (c.lead) {
     y += 16;
     ctx.fillStyle = INK.text;
-    ctx.font = `700 24px ${F.display}`;
-    for (const l of wrap(ctx, c.lead, W, 2)) {
-      ctx.fillText(l, X, y);
+    for (const l of wrap(ctx, c.lead, W, 2, (px) => `700 ${px}px ${F.display}`, 24, 18)) {
+      ctx.fillText(l, X, y, W);
       y += 28;
     }
     y -= 6;
@@ -404,45 +419,42 @@ export function drawReplayFact(canvas: HTMLCanvasElement, c: ReplayFactContent, 
   };
 
   if (c.figure) {
-    ctx.font = `700 104px ${F.display}`;
-    const value = fit(ctx, c.figure.value, W);
-    const vw = ctx.measureText(value).width;
+    const value = c.figure.value;
+    shrinkTo(ctx, value, W, (px) => `700 ${px}px ${F.display}`, 104, 56);
+    const vw = Math.min(ctx.measureText(value).width, W);
     y += 92;
     ctx.fillStyle = gold(y - 86, y);
-    ctx.fillText(value, X, y);
+    ctx.fillText(value, X, y, W);
     ctx.fillStyle = INK.text;
-    ctx.font = `700 22px ${F.display}`;
     const room = W - vw - 14;
-    const unitLines = wrap(ctx, c.figure.unit, Math.max(room, 90), 2);
+    const unitLines = wrap(ctx, c.figure.unit, Math.max(room, 90), 2, (px) => `700 ${px}px ${F.display}`, 22, 16);
     if (room >= 90) {
-      unitLines.forEach((l, i) => ctx.fillText(l, X + vw + 14, y - (unitLines.length - 1 - i) * 26));
+      unitLines.forEach((l, i) => ctx.fillText(l, X + vw + 14, y - (unitLines.length - 1 - i) * 26, room));
     } else {
       y += 6;
       for (const l of unitLines) {
         y += 26;
-        ctx.fillText(l, X, y);
+        ctx.fillText(l, X, y, W);
       }
     }
   }
 
   if (c.headline) {
     y += 14;
-    ctx.font = `700 40px ${F.display}`;
-    const lines = wrap(ctx, c.headline, W, 3);
+    const lines = wrap(ctx, c.headline, W, 3, (px) => `700 ${px}px ${F.display}`, 40, 28);
     ctx.fillStyle = gold(y, y + lines.length * 44);
     for (const l of lines) {
       y += 42;
-      ctx.fillText(l, X, y);
+      ctx.fillText(l, X, y, W);
     }
   }
 
   if (c.line) {
     y += 22;
     ctx.fillStyle = INK.text;
-    ctx.font = `700 19px ${F.display}`;
-    for (const l of wrap(ctx, c.line, W, 3)) {
+    for (const l of wrap(ctx, c.line, W, 3, (px) => `700 ${px}px ${F.display}`, 19, 15)) {
       y += 24;
-      ctx.fillText(l, X, y);
+      ctx.fillText(l, X, y, W);
     }
   }
 
@@ -456,14 +468,15 @@ export function drawReplayFact(canvas: HTMLCanvasElement, c: ReplayFactContent, 
     ctx.fill();
     rows.forEach((r, i) => {
       const ry = y + 6 + i * rowH + 20;
-      ctx.fillStyle = INK.muted;
-      ctx.font = `600 12px ${F.sans}`;
-      ctx.textAlign = 'left';
-      ctx.fillText(fit(ctx, r.label, W * 0.45), X + 14, ry);
+      // The value takes the room it needs (at most half); the label has the rest.
+      const room = W - 28 - 12;
       ctx.fillStyle = INK.goldLight;
-      ctx.font = `700 16px ${F.display}`;
       ctx.textAlign = 'right';
-      ctx.fillText(fit(ctx, r.value, W * 0.5), X + W - 14, ry);
+      fillLine(ctx, r.value, X + W - 14, ry, room / 2, { face: (px) => `700 ${px}px ${F.display}`, size: 16, min: 11 });
+      const valueW = Math.min(ctx.measureText(r.value).width, room / 2);
+      ctx.fillStyle = INK.muted;
+      ctx.textAlign = 'left';
+      fillLine(ctx, r.label, X + 14, ry, room - valueW, { face: (px) => `600 ${px}px ${F.sans}`, size: 12, min: 9 });
     });
     ctx.textAlign = 'left';
     y += h;
@@ -472,14 +485,12 @@ export function drawReplayFact(canvas: HTMLCanvasElement, c: ReplayFactContent, 
   if (c.note) {
     y += 26;
     ctx.fillStyle = INK.gold;
-    ctx.font = `700 16px ${F.sans}`;
-    for (const l of wrap(ctx, c.note, W, 2)) {
-      ctx.fillText(l, X, y);
+    for (const l of wrap(ctx, c.note, W, 2, (px) => `700 ${px}px ${F.sans}`, 16, 13)) {
+      ctx.fillText(l, X, y, W);
       y += 21;
     }
   }
 
   ctx.fillStyle = INK.muted;
-  ctx.font = `600 11px ${F.sans}`;
-  ctx.fillText(fit(ctx, c.foot, W - 130), X, REPLAY_SHARE_H - 64);
+  fillLine(ctx, c.foot, X, REPLAY_SHARE_H - 64, W - 130, { face: (px) => `600 ${px}px ${F.sans}`, size: 11, min: 9 });
 }

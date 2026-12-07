@@ -335,4 +335,24 @@ export interface ReplayRacket {
   /** Restrings this season on the club's bench. */
   strungThisSeason: number;
   lastStrungAt: string | null;
+  /**
+   * One card each in the racket pack: every string the member played this
+   * season (`lib/replayStrings.ts`), the one in the racket now first. Additive
+   * (2026-12-06); a reader that finds none falls back to `string`.
+   */
+  strings?: ReplayString[];
+}
+
+/** A string the member played this season: one card in the racket pack. */
+export interface ReplayString {
+  catalogId: string | null;
+  label: string;
+  /** The tension it was last strung at, on the side it was on. */
+  tensionLbs: number | null;
+  /** Restrings with it this season on the club's bench; 0 for a string strung elsewhere. */
+  times: number;
+  lastStrungAt: string | null;
+  /** The string in the racket now. */
+  inRacket: boolean;
+  ratings: { repulsion: number | null; control: number | null; durability: number | null; sound: number | null };
 }

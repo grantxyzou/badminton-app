@@ -134,6 +134,33 @@ describe('GET /api/replay', () => {
     expect((await res.json()).replay).toBeNull();
   });
 
+  it('the racket pack holds a card per string this club strung for her, the bag’s string first', async () => {
+    seedDoc('playerGear', {
+      id: `gear-${ANA}`,
+      memberId: ANA,
+      items: [
+        { id: 'r1', catalogId: null, category: 'racket', label: 'Nanoflare 1000Z' },
+        { id: 's1', catalogId: 'string-yx-abite', category: 'string', label: 'Yonex Aerobite', tensionLbs: 28 },
+      ],
+    });
+    const strung = (at: string) => [{ status: 'strung', at, by: null }];
+    const jobBase = { memberId: ANA, memberName: 'Ana', status: 'picked_up', racketLabel: 'Nanoflare 1000Z', tensionMains: 26, tensionCrosses: 26 };
+    seedDoc('stringingJobs', { ...jobBase, id: 'ja1', groupId: A, jobNo: 'J-0001', stringLabel: 'BG80', history: strung('2026-04-01T19:00:00-07:00') });
+    seedDoc('stringingJobs', { ...jobBase, id: 'ja2', groupId: A, jobNo: 'J-0002', stringLabel: 'BG80', history: strung('2026-08-01T19:00:00-07:00') });
+    seedDoc('stringingJobs', { ...jobBase, id: 'jb1', groupId: B, jobNo: 'J-0001', stringLabel: 'Exbolt 63', history: strung('2026-05-01T19:00:00-07:00') });
+
+    const a = (await replayFor(A)).replay!;
+    expect(a.racket?.strings?.map((s) => [s.label, s.inRacket, s.times])).toEqual([
+      ['Yonex Aerobite', true, 0],
+      ['Yonex BG80', false, 2],
+    ]);
+    const b = (await replayFor(B)).replay!;
+    expect(b.racket?.strings?.map((s) => [s.label, s.times])).toEqual([
+      ['Yonex Aerobite', 0],
+      ['Yonex Exbolt 63', 1],
+    ]);
+  });
+
   it('flag off: 404', async () => {
     process.env.NEXT_PUBLIC_FLAG_REPLAY = 'false';
     const { status } = await replayFor(A);

@@ -2,6 +2,7 @@ import type { ReplayData } from '@/lib/replaySeason';
 import { REPLAY_TZ } from '@/lib/replaySeason';
 import type { ReplayFactContent, ReplayShareContent, ReplayShareRow } from '@/lib/replayShareCanvas';
 import type { ScreenKey } from './types';
+import { deckStrings } from './screens';
 
 /**
  * The words of every Replay share picture (docs/plans/season-wrapped.md): one
@@ -140,10 +141,23 @@ export function factCard(key: ScreenKey, data: ReplayData, t: ReplayT, locale: s
       const r = data.racket;
       if (!r) return null;
       const rows: ReplayShareRow[] = [];
-      if (r.string) rows.push({ label: t('racket.strungWith'), value: r.string.label });
-      if (r.string?.tensionLbs) rows.push({ label: t('racket.tension'), value: `${r.string.tensionLbs} ${t('racket.lbs')}` });
-      if (r.strungThisSeason > 0) {
-        rows.push({ label: t('racket.strung'), value: t('share.strungThisYear', { n: r.strungThisSeason }) });
+      const strings = deckStrings(r);
+      if (strings.length > 1) {
+        // The whole pack: a row per string, what it was strung like this year.
+        for (const s of strings.slice(0, 4)) {
+          const value =
+            s.times > 0
+              ? t('share.strungThisYear', { n: s.times })
+              : s.tensionLbs
+                ? `${s.tensionLbs} ${t('racket.lbs')}`
+                : t('share.inRacket');
+          rows.push({ label: s.label, value });
+        }
+      } else if (strings.length === 1) {
+        const s = strings[0];
+        rows.push({ label: t('racket.strungWith'), value: s.label });
+        if (s.tensionLbs) rows.push({ label: t('racket.tension'), value: `${s.tensionLbs} ${t('racket.lbs')}` });
+        if (s.times > 0) rows.push({ label: t('racket.strung'), value: t('share.strungThisYear', { n: s.times }) });
       }
       return {
         brand,

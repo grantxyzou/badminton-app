@@ -114,7 +114,8 @@
 .paused *::before,
 .paused *::after { animation-play-state: paused !important; }
 
-.kicker { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; color: #e3b341; }
+/* Clear of the share and close buttons beside it, so a long club name wraps instead of running under them. */
+.kicker { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; color: #e3b341; padding-right: 72px; }
 .disp { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.03em; }
 .foil {
   background: linear-gradient(100deg, #fff1b8, #e3b341 35%, #fff6d0 55%, #c8921b 80%);
