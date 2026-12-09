@@ -25,7 +25,7 @@
 
 > **Production:** https://bpm.grantzou.com/bpm (app service `vnext-badminton-app` — the name is inverted; verify by DNS, never by name)
 > **Stack:** Next.js 16 · Azure App Service (single, B1) · Cosmos DB · Anthropic Claude API
-> **Last updated:** 2026-11-12 (LOCKED block: card payments struck from the non-goals by Grant's decision; before that, 2026-10-25: native app struck, WIP cap set to 3 sessions with 1 focus; §3 and §5 point at the live trackers, and the sections below them are a dated record)
+> **Last updated:** 2026-12-07 (§4 and §5: the Slice-0 readout as it actually went; before that, 2026-11-12: LOCKED block: card payments struck from the non-goals by Grant's decision; before that, 2026-10-25: native app struck, WIP cap set to 3 sessions with 1 focus; §3 and §5 point at the live trackers, and the sections below them are a dated record)
 >
 > **This file is the index.** Detail lives elsewhere — don't duplicate it here:
 > - **What shipped** → `CHANGELOG.md` (per-version, not chronological by design)
@@ -76,11 +76,11 @@ As of **v1.7 every feature flag was on for everyone** (the two deployments reach
 
 ## 4. Planned / next initiatives
 
-- **Value-Hub kill-criteria check** — **clock restarted 2026-08-16; decide on/after ~2026-09-13.**
+- **Value-Hub kill-criteria check** — **read on 2026-08-25: `kill`, not executed** (record: `docs/plans/value-hub-slice-0.md`, "Gate readout"). Tracks 1–3 had already shipped by the time it was read, and the games half was no data (the game logger's pickers were empty for everyone until #274). The flag retired on 2026-09-28. **Still owed: one re-read of `GET /api/admin/slice0` now that the logger works (#400), recorded in the plan.** The history below is how it got there.
   - *What went wrong — two independent faults.* (1) The experiment never rendered: `SkillsTab` passed `gearContent` only when `SKILL_ASSESS` was *off*, and v1.7 turned that spine on for everyone, so the rec card, racket picker and gear sheet **never appeared on either deployment**. (2) Even un-parked it had **no data**: `equipmentCatalog` is seeded only in the mock-store path of `lib/cosmos.ts`, and the script meant to seed production POSTs to an endpoint that was never built — so the live container held **zero rackets** from day one. The criterion was unmeasurable on both counts for ~9 weeks. The v1.7 changelog entry claiming it live has been corrected.
   - *Fixed:* Equipment is now its own register under both spines (`StatsPlaceholder`'s `assessMode` branch gained the missing `equipment` case; pinned by a regression test). `RacketRecCard` is a real button that discloses the `reason` the recommend API was already returning and throwing away. `lib/catalogSeed.ts` fills the catalog on first read (idempotent on deterministic ids, self-heals a partial seed) so it cannot be empty again.
   - *Now measurable:* `POST /api/events` writes append-only, identity-bound `EngagementEvent` docs (`events`, PK `/memberId`). **Read the gate with `GET /api/admin/slice0`** — it reports both halves against their 40% / 30% thresholds, plus racket-saves as a secondary signal, with attendance as the denominator. It returns `verdict: null` rather than a confident "kill" on an empty cohort.
-  - Tracks 1–4 (#102–#105) stay blocked until that readout says otherwise.
+  - Tracks 1–3 (#102–#104) shipped without the gate; Track 4, Reach (#105), is unbuilt and needs a fresh criterion with a date in the calendar before it starts.
 - **Offline backlog** (deferred, tracked) — per-card `loadError` pills for remaining CommandCenter cards (#98); PWA only if "loads while offline" becomes a real requirement (#99).
 - **P1.5/A2 — identity recovery bridge** — still pending. Plan `docs/superpowers/plans/2026-04-27-a2-identity-recovery.md`. Next step: retire PIN sign-in for existing members, `docs/plans/pin-retirement.md` (2026-11-09).
 - **Stage-2 — multi-group** — **chosen 2026-09-07, Phase 0 landed.** Several clubs in the one deployment so strangers who install the store app have somewhere to go; the memo `docs/saas-productization-findings.md` remains the longer-range SaaS framing (billing etc. stay non-goals). Intent, kill criterion and decisions in `docs/plans/multi-group.md`; phases in `docs/superpowers/plans/2026-09-07-multi-group.md`. Sequenced AFTER the Stats racket-fit rebuild for Phase 1 onward.
@@ -89,7 +89,7 @@ As of **v1.7 every feature flag was on for everyone** (the two deployments reach
 
 1. ✅ ~~Cut v1.8~~ — tagged + promoted 2026-08-16; fixes the stable pooled-shuttle defect.
 2. ✅ ~~Fix #238~~ — landed in v1.8 via `lib/shareImage.ts` (share-or-save with legible outcomes); awaiting reporter confirmation on the issue.
-3. **Slice-0 kill-criteria readout** — clock restarted with the v1.8 ship; decide on/after **~2026-09-13** via `GET /api/admin/slice0` (see §4).
+3. **Slice-0 kill-criteria readout** — read 2026-08-25 (`kill`, not executed; see §4). The re-read after the game-logger fix is still open as #400.
 4. **PR hygiene** — #208/#215 closed (superseded). Remaining: dependabot #240 (owner must comment `@dependabot recreate` — bot commands from agent comments are defanged), then #239/#237.
 5. **Flag debt** — with one deployment, the two-week clock starts when work ships to production. Ten retired in September 2026 (SETTLE / NAV_RAIL / LEDGER in #295; COMMAND_CENTER, the five SKILL_* and INSIGHT_CARDS after). `check-flag-sync.mjs` lists anything overdue at session start and on any registry edit; KUDOS, PUSH_NOTIFY and VISUAL_FIELDS retired on 09-10; VALUE_HUB_SLICE (09-17) is next.
 6. **Dead code** — `mergeBirdUsageEdit` (`lib/birdUsages.ts`) lost its only production consumer in #232; only tests reference it now. Fold into the flag sweep.

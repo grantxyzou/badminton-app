@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   resetMockStore,
   setupAdminPin,
@@ -74,6 +74,63 @@ describe('GET /api/reports/metrics', () => {
     const { generatedAt: _b, ...p } = page;
     expect(r).toEqual(p);
     expect(JSON.stringify(report)).not.toMatch(/\bLin\b|Viktor/);
+  });
+});
+
+describe('the Ledger check in the report', () => {
+  const mirrorBefore = process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
+  beforeEach(() => { process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR = 'true'; });
+  afterEach(() => {
+    if (mirrorBefore === undefined) delete process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
+    else process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR = mirrorBefore;
+  });
+
+  it('is null with the mirror off, even when a check is stored', async () => {
+    delete process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
+    seedDoc('clubSettings', {
+      id: 'payments-inbox',
+      groupId: 'bpm',
+      lastReconcileAt: ago(40),
+      lastReconcileChecked: 3,
+      lastReconcileUnlisted: 0,
+      lastReconcileTruncated: false,
+      lastReconcileMismatches: [],
+    });
+    const key = await mintReportsKey('bpm');
+    const report = await (await metricsGET(withKey(`${BASE}/reports/metrics`, key))).json();
+    expect(report.ledgerCheck).toBeNull();
+  });
+
+  it('is null before a check has run, then counts by reason with no ids or cents', async () => {
+    const key = await mintReportsKey('bpm');
+    const before = await (await metricsGET(withKey(`${BASE}/reports/metrics`, key))).json();
+    expect(before.ledgerCheck).toBeNull();
+
+    const at = ago(0.5);
+    seedDoc('clubSettings', {
+      id: 'payments-inbox',
+      groupId: 'bpm',
+      lastReconcileAt: at,
+      lastReconcileChecked: 12,
+      lastReconcileUnlisted: 1,
+      lastReconcileTruncated: false,
+      lastReconcileMismatches: [
+        { memberId: 'member-secret-a', ref: { kind: 'session', id: 'row-a', pk: 'session-2026-10-01' }, code: 'amount_mismatch', ledgerCents: 1234, liveCents: 2000 },
+        { memberId: 'member-secret-b', ref: { kind: 'stringing', id: 'job-b', pk: 'member-secret-b' }, code: 'missing_payment', ledgerCents: 4321, liveCents: 0 },
+        { memberId: 'member-secret-c', ref: { kind: 'session', id: 'row-c', pk: 'session-2026-10-01' }, code: 'amount_mismatch', ledgerCents: 999, liveCents: 0 },
+      ],
+    });
+    const report = await (await metricsGET(withKey(`${BASE}/reports/metrics`, key))).json();
+    expect(report.ledgerCheck).toEqual({
+      at,
+      checked: 12,
+      mismatches: 3,
+      byCode: { amount_mismatch: 2, missing_payment: 1 },
+      unlisted: 1,
+      truncated: false,
+    });
+    const text = JSON.stringify(report.ledgerCheck);
+    expect(text).not.toMatch(/member-secret|row-a|job-b|1234|4321/);
   });
 });
 

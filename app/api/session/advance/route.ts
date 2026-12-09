@@ -6,25 +6,13 @@ import { isAdminAuthedWithMember, unauthorized } from '@/lib/auth';
 import { toValidIso } from '@/app/api/session/route';
 import { resolveBirdUsages } from '@/lib/birdWrite';
 import { costSplit } from '@/lib/sessionCost';
-import { detectSettingsDrift, deadlineOffsetHours } from '@/lib/anomalies';
+import { detectSettingsDrift, deadlineOffsetHours, signupOpensOffsetHours } from '@/lib/anomalies';
 import type { BirdUsage, Player, Session } from '@/lib/types';
 import { readGroup } from '@/lib/groups';
 import { clubRunOf } from '@/lib/clubRun';
 import { membersFirstEnd } from '@/lib/membersFirst';
 
 export const dynamic = 'force-dynamic';
-
-/**
- * Calculate hours before session start that signup was opened.
- * If no signupOpen marker exists, defaults to 0 (opened at session start).
- * This is a placeholder — the actual implementation would need timestamps
- * from when signup was toggled on, which aren't currently tracked.
- */
-function calculateSignupOpensOffset(_session: unknown): number {
-  // TODO: implement signup-open timestamp tracking if needed for audits
-  // For now, default to 0 (signup opened immediately at session start)
-  return 0;
-}
 
 /** Frozen snapshot of the outgoing session's settings, stored on advance. */
 type PrevSnapshot = {
@@ -87,7 +75,7 @@ export async function POST(req: NextRequest) {
         // The same function the drift check reads the NEW session with, so
         // the two sides of that comparison cannot be computed two ways.
         deadlineOffsetHours: deadlineOffsetHours(currentSession),
-        signupOpensOffsetHours: calculateSignupOpensOffset(currentSession),
+        signupOpensOffsetHours: signupOpensOffsetHours(currentSession),
       };
 
       // Prefer the frozen settle snapshot when present — it's the canonical

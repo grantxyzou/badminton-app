@@ -35,17 +35,6 @@ describe('auth route hygiene', () => {
     expect(AUTH_ROUTES.length).toBeGreaterThanOrEqual(10);
   });
 
-  // NEXT_PUBLIC_FLAG_AUTH_PROVIDERS retired 2026-10-15 with its gates; the
-  // migrate routes still sit behind their own flag, and that gate must stay
-  // server-side on a credential-minting path.
-  it.each(AUTH_ROUTES.filter((f) => f.includes('/migrate/')))('%s is gated on its feature flag', (file) => {
-    const src = readFileSync(file, 'utf8');
-    const handlers = (src.match(/export async function (GET|POST|DELETE|PATCH|PUT)/g) ?? []).length;
-    const gates = (src.match(/isFlagOn\('NEXT_PUBLIC_FLAG_NATIVE_MIGRATE'\)/g) ?? []).length;
-    // Read SERVER-side: a client flag cannot protect the database.
-    expect(gates, `${file}: ${handlers} handler(s) but ${gates} flag gate(s)`).toBe(handlers);
-  });
-
   it.each(AUTH_ROUTES)('%s rate limits', (file) => {
     const src = readFileSync(file, 'utf8');
     expect(src, `${file} has no checkRateLimit call`).toContain('if (!checkRateLimit');

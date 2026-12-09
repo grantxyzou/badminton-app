@@ -62,3 +62,15 @@ updates:
         versions: [">=0.22.0"]
       - dependency-name: "@zxing/browser"
         versions: [">=0.2.0"]
+      # Capacitor moves as ONE major: the CLI, core, both platforms and every
+      # plugin share it, and a new major means regenerating `ios/` and
+      # `android/` (with the hand edits `native-shell-projects.test.ts` pins)
+      # and shipping a store build. Dependabot proposed the CLI alone at 9.0.0
+      # (#1082, 2026-12-07), which also needs Node 24 (`engines: >=24.0.0`)
+      # while CI, Azure and `.npmrc` run Node 22, so `npm ci` refused it. Hold
+      # the family on its major; minors and patches still flow. Revisit with
+      # the Node 24 move, as one migration with a store build.
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capacitor-firebase/*"
+        update-types: ["version-update:semver-major"]
