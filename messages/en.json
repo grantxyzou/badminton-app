@@ -3225,6 +3225,16 @@
       "failed": "The camera didn't start. Paste the link instead.",
       "paste": "Paste a link instead"
     },
+    "pinReset": {
+      "title": "Reset your PIN",
+      "heading": "Forgot your PIN?",
+      "body": "Enter the email on your account. We'll send a code, and you can choose a new PIN.",
+      "noEmail": "No email on your account?",
+      "newHeading": "Choose a new PIN",
+      "newBody": "Four digits you'll remember. It replaces your old PIN.",
+      "save": "Save and sign in",
+      "saving": "Saving…"
+    },
     "cantSignIn": {
       "title": "Can't sign in?",
       "heading": "Get back in with your club's QR code",
