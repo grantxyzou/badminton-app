@@ -3213,6 +3213,16 @@
       "failed": "相机没能打开。请改为粘贴链接。",
       "paste": "改为粘贴链接"
     },
+    "pinReset": {
+      "title": "重置 PIN",
+      "heading": "忘记 PIN？",
+      "body": "输入账户上的邮箱。我们会发一个验证码，然后你可以设一个新 PIN。",
+      "noEmail": "账户上没有邮箱？",
+      "newHeading": "设一个新 PIN",
+      "newBody": "四位你记得住的数字，会替换旧的 PIN。",
+      "save": "保存并登录",
+      "saving": "保存中…"
+    },
     "cantSignIn": {
       "title": "登录不了？",
       "heading": "用俱乐部二维码重新进来",
