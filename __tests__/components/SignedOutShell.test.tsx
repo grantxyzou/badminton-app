@@ -190,11 +190,80 @@ describe('Log in', () => {
     expect(sessionStorage.getItem(RELOAD_MARK)).toBeNull();
   });
 
-  it('"Forgot your PIN?" goes to Can\'t sign in?', () => {
+  it('"Forgot your PIN?" emails a code, then sends it with the new PIN in one verify', async () => {
+    const calls: Array<{ url: string; body: unknown }> = [];
+    fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : null });
+      if (url.includes('/api/auth/email-code/verify')) return json({ id: 'm1', name: 'Lin', pinReset: true });
+      return json({ ok: true });
+    });
     renderShell();
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
     fireEvent.click(screen.getByRole('button', { name: 'Other ways' }));
     fireEvent.click(screen.getByRole('button', { name: 'Forgot your PIN?' }));
+    expect(screen.getByRole('heading', { name: 'Forgot your PIN?' })).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'lin@example.com' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }));
+    });
+    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeDefined();
+    fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } });
+    // The code page only holds the code: nothing is checked yet.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    });
+    expect(calls.some((c) => c.url.includes('/verify'))).toBe(false);
+    expect(screen.getByRole('heading', { name: 'Choose a new PIN' })).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('New PIN'), { target: { value: '7302' } });
+    fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: '7303' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save and sign in' }));
+    });
+    expect(screen.getByRole('alert').textContent).toBe("Those two don't match — give it another go");
+    expect(calls.some((c) => c.url.includes('/verify'))).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: '7302' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save and sign in' }));
+    });
+    const verifyCalls = calls.filter((c) => c.url.includes('/api/auth/email-code/verify'));
+    expect(verifyCalls).toHaveLength(1);
+    expect(verifyCalls[0].body).toEqual({ email: 'lin@example.com', code: '123456', newPin: '7302' });
+  });
+
+  it('a refused code on the new-PIN page goes back to the code page', async () => {
+    fetchMock.mockImplementation((input: RequestInfo | URL) =>
+      String(input).includes('/verify') ? json({ error: 'invalid_code' }, 401) : json({ ok: true }),
+    );
+    renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Other ways' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot your PIN?' }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'lin@example.com' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }));
+    });
+    fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    });
+    fireEvent.change(screen.getByLabelText('New PIN'), { target: { value: '7302' } });
+    fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: '7302' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save and sign in' }));
+    });
+    expect(screen.getByRole('heading', { name: 'Check your email' })).toBeDefined();
+  });
+
+  it('"No email on your account?" goes to Can\'t sign in?', () => {
+    renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Other ways' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot your PIN?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'No email on your account?' }));
     expect(screen.getByRole('heading', { name: "Get back in with your club's QR code" })).toBeDefined();
   });
 

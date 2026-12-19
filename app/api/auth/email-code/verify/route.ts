@@ -14,6 +14,25 @@
  *
  * A right code proves the person reads that inbox now, so the address is
  * marked verified if it is the account's own.
+ *
+ * FORGOT YOUR PIN (sign-up review, 18 Nov 2026, fix 1): the same code can
+ * carry a `newPin`. A member who forgot their PIN used to be stuck until an
+ * organiser let them in again; the code already proves the person reads the
+ * account's inbox, which is more than the PIN ever proved, so it may replace
+ * the PIN in the same write that uses the code up. There is no second route
+ * and no second code: one check, one single-use write, one sign-in. The iOS
+ * app calls the same two endpoints (`start`, then `verify` with `newPin`).
+ *
+ * - The PIN's FORMAT is checked before anything is looked up (four digits,
+ *   not one of `BLOCKLISTED_PINS`). That answer says nothing about accounts.
+ * - The PIN is hashed only AFTER the code is right, so a wrong code costs one
+ *   scrypt as before, and nobody buys a second one with a bad guess (rule 4).
+ * - Only an account that HAS a PIN gets a new one. PINs are being phased out
+ *   (2026-11-07): nobody is offered a first PIN, here or in Profile. A member
+ *   without one is simply signed in, and `pinReset: false` says so.
+ * - A reset clears the per-account PIN lock (`pinLock`, lib/pinLockout.ts),
+ *   since the person who was locked out is the one who just proved themselves.
+ * - A code for an address with no account (a club's link) ignores `newPin`.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { getContainer } from '@/lib/cosmos';
@@ -33,6 +52,7 @@ import { resolveGroupId } from '@/lib/groupContext';
 import { unprovenPasswordOn, signOutEveryClub } from '@/lib/emailProof';
 import type { Member } from '@/lib/types';
 import { padMissingAccount } from '@/lib/accountPad';
+import { hashPin, BLOCKLISTED_PINS } from '@/lib/recoveryHash';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +65,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'rate_limited', retryAfter: 3600 }, { status: 429 });
   }
 
-  let body: { email?: unknown; code?: unknown };
+  let body: { email?: unknown; code?: unknown; newPin?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -55,6 +75,18 @@ export async function POST(req: NextRequest) {
     typeof body.email === 'string' && body.email.length <= MAX_EMAIL_LENGTH ? normalizeEmail(body.email) : '';
   const code = typeof body.code === 'string' ? body.code.replace(/\s/g, '') : '';
   if (!email || !code) return FAIL();
+
+  // A new PIN, if one came with the code: its shape only, before any lookup.
+  let newPin: string | null = null;
+  if (body.newPin !== undefined && body.newPin !== null) {
+    if (typeof body.newPin !== 'string' || !/^[0-9]{4}$/.test(body.newPin)) {
+      return NextResponse.json({ error: 'invalid_pin' }, { status: 400 });
+    }
+    if (BLOCKLISTED_PINS.has(body.newPin)) {
+      return NextResponse.json({ error: 'pin_too_common' }, { status: 400 });
+    }
+    newPin = body.newPin;
+  }
 
   // Ten tries per (address, caller) an hour, on top of the five a code allows.
   if (!checkRateLimit(`auth-code-verify:${email}:${ip}`, 10, HOUR)) {
@@ -108,10 +140,16 @@ export async function POST(req: NextRequest) {
     const takeBack = ownAddress && unprovenPasswordOn(member);
     const at = new Date().toISOString();
     if (takeBack) delete (rest as { passwordHash?: string }).passwordHash;
+    // Forgot your PIN: replace it, in this same write, only on an account
+    // that has one. Hashed only now that the code is known to be right.
+    const hadPin = typeof member.pinHash === 'string' && member.pinHash.length > 0;
+    const pinReset = newPin !== null && hadPin;
+    if (pinReset) delete (rest as { pinLock?: unknown }).pinLock;
     const next = {
       ...rest,
       ...(ownAddress ? { emailVerified: true, mailboxProven: true } : {}),
       ...(takeBack ? { sessionsNotBefore: at, widgetPassNotBefore: at } : {}),
+      ...(pinReset ? { pinHash: await hashPin(newPin as string) } : {}),
     } as Member & { _etag?: string };
     const container = getContainer('members');
     if (typeof member._etag === 'string') {
@@ -136,6 +174,7 @@ export async function POST(req: NextRequest) {
       role: member.role,
       email: member.email ?? null,
       emailVerified: ownAddress ? true : member.emailVerified === true,
+      ...(newPin !== null ? { pinReset } : {}),
     });
     await completeSignIn(res, next, resolveGroupId(req), 'email_code');
     return res;

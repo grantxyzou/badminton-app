@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { resetMockStore, seedMember, getStore } from './helpers';
 import { reserveIdentity } from '../lib/authIdentity';
 import { MAX_EMAIL_CODE_ATTEMPTS } from '../lib/emailCode';
+import { hashPin, verifyPin } from '../lib/recoveryHash';
 
 /**
  * Logging in with a code emailed to you (docs/plans/one-way-in.md, step 3).
@@ -249,5 +250,90 @@ describe('POST /api/auth/email-code/verify', () => {
     const code = await codeFor();
     const res = await verify(req('verify', { email: addr, code }));
     expect(JSON.stringify(await res.json())).not.toContain('emailCode');
+  });
+});
+
+/**
+ * Forgot your PIN (BPM sign-up review, 18 Nov 2026, fix 1): the same code,
+ * with a `newPin`, replaces the PIN in the write that uses the code up. No
+ * second route and no second code, so the iOS app calls the same two.
+ */
+describe('POST /api/auth/email-code/verify with a new PIN', () => {
+  async function codeFor(email = addr) {
+    await start(req('start', { email }));
+    await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0));
+    return sent[sent.length - 1].code;
+  }
+  const pinOf = (id: string) => (stored(id) as { pinHash?: string; pinLock?: unknown });
+
+  it('replaces a forgotten PIN, clears the PIN lock, signs in, and the new PIN works', async () => {
+    const old = await hashPin('5821');
+    const akane = await seedAkane({ pinHash: old, pinLock: { failures: 9, until: Date.now() + 60_000 } });
+    const code = await codeFor();
+
+    const res = await verify(req('verify', { email: addr, code, newPin: '7302' }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id: akane.id, name: 'Akane', pinReset: true });
+    expect(res.headers.getSetCookie().join('\n')).toMatch(/member_session=[^;]+;/);
+
+    const doc = pinOf(akane.id);
+    expect(doc.pinHash).not.toBe(old);
+    expect(await verifyPin('7302', doc.pinHash!)).toBe(true);
+    expect(await verifyPin('5821', doc.pinHash!)).toBe(false);
+    expect(doc.pinLock).toBeUndefined();
+    expect(stored(akane.id).emailCode).toBeUndefined();
+  });
+
+  it('leaves the PIN alone when the code is wrong', async () => {
+    const old = await hashPin('5821');
+    const akane = await seedAkane({ pinHash: old });
+    const code = await codeFor();
+    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+    const res = await verify(req('verify', { email: addr, code: wrong, newPin: '7302' }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'invalid_code' });
+    expect(pinOf(akane.id).pinHash).toBe(old);
+  });
+
+  it('gives no one a first PIN: an account without one is signed in, pinReset false', async () => {
+    const akane = await seedAkane();
+    const code = await codeFor();
+    const res = await verify(req('verify', { email: addr, code, newPin: '7302' }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id: akane.id, pinReset: false });
+    expect(pinOf(akane.id).pinHash).toBeUndefined();
+  });
+
+  it('refuses a malformed or common PIN before looking anything up, and keeps the code', async () => {
+    const old = await hashPin('5821');
+    const akane = await seedAkane({ pinHash: old });
+    const code = await codeFor();
+    for (const newPin of ['12', '12345', 'abcd', 7302]) {
+      const res = await verify(req('verify', { email: addr, code, newPin }));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'invalid_pin' });
+    }
+    const common = await verify(req('verify', { email: addr, code, newPin: '1234' }));
+    expect(common.status).toBe(400);
+    expect(await common.json()).toEqual({ error: 'pin_too_common' });
+    // Same answer for an address with no account: the PIN's shape says nothing.
+    const strangers = await verify(req('verify', { email: stranger, code, newPin: '1234' }));
+    expect(await strangers.json()).toEqual({ error: 'pin_too_common' });
+    // The code was not spent on a refused PIN.
+    expect(stored(akane.id).emailCode).toBeDefined();
+    expect((await verify(req('verify', { email: addr, code, newPin: '7302' }))).status).toBe(200);
+  });
+
+  it('answers an unknown address with the same 401', async () => {
+    const res = await verify(req('verify', { email: stranger, code: '123456', newPin: '7302' }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'invalid_code' });
+  });
+
+  it('never returns the PIN hash', async () => {
+    await seedAkane({ pinHash: await hashPin('5821') });
+    const code = await codeFor();
+    const res = await verify(req('verify', { email: addr, code, newPin: '7302' }));
+    expect(JSON.stringify(await res.json())).not.toMatch(/pinHash|scrypt/);
   });
 });

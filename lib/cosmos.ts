@@ -164,7 +164,9 @@ function seedDevAdminIfRequested(containerName: string) {
  *   - the active-session-pointer document
  *   - 6 invite-list members named after famous badminton players, covering
  *     all three sign-up modes:
- *       Lin     (PIN 2468) → sign-in flow
+ *       Lin     (PIN 2468, email lin@example.com) → sign-in flow, and
+ *               "Forgot your PIN?" (the emailed code prints in the
+ *               dev server's terminal when there is no SMTP)
  *       Viktor  (no PIN)   → create-account flow
  *       Carolina, Akane, Kento, Sindhu (no PIN) → autocomplete fodder
  *
@@ -287,6 +289,20 @@ function seedDevScenarioIfRequested(containerName: string) {
       ...(m.pinHash ? { pinHash: m.pinHash } : {}),
     });
   }
+  // Lin also has an email on file, so "Forgot your PIN?" can be tried
+  // locally: the reset needs an account with BOTH a PIN and an email, and no
+  // other seed has one. The identity is the email's reservation
+  // (`lib/authIdentity.ts`); the code itself prints in the terminal.
+  mockStore.identities ??= [];
+  if (!mockStore.identities.find((i) => (i as { id?: string }).id === 'email:lin@example.com')) {
+    mockStore.identities.push({
+      id: 'email:lin@example.com',
+      provider: 'email',
+      memberId: 'dev-member-lin',
+      createdAt: now.toISOString(),
+    });
+  }
+
   // Every seeded person joins the dev group, so the roster, the name
   // reservations and every group-scoped read look backfilled rather than
   // half-migrated.
@@ -510,7 +526,7 @@ function seedDevScenarioIfRequested(containerName: string) {
   console.warn(
     `[dev] SEED_DEV_SCENARIO=${scenario}: seeded session ${sessionId} ` +
       `(${played ? 'just played (3h ago), signup closed' : 'signupOpen'}, deadline ${deadline.slice(0, 10)}) ` +
-      `+ 6 famous-player invite-list members (Lin has PIN 2468, others have no PIN) ` +
+      `+ 6 famous-player invite-list members (Lin has PIN 2468 and email lin@example.com, others have no PIN) ` +
       `+ ${equipmentCatalogSeed.items.length}-racket catalog + 1 sample game + 2 skill-assessment snapshots for Lin` +
       `${played ? ' + 4-player roster + 3 kudos received by Lin' : ''}. Mock store only.`,
   );
