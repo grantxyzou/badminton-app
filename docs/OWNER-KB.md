@@ -3,7 +3,7 @@
 Your personal operating manual. Not agent instructions (that's `CLAUDE.md`),
 not strategy (that's `ROADMAP.md`). This is *your* reference — maintain it.
 
-Last verified against the repo: 2026-11-15. Every claim below was checked that
+Last verified against the repo: 2026-12-15. Every claim below was checked that
 day; the ones that could only be checked in the Azure portal are marked so.
 The three routines were not re-read on 2026-11-15 (the audit session had no
 way to list them); their own dates stand.
@@ -35,10 +35,11 @@ initiative, so the next lock edit is a strategy decision for you, not a tidy-up.
 - 30-day drift review — routine `trig_01AaCdW8M3FZ5ntXrLmw12CZ`, fires the 1st
   of each month at 16:00 UTC. Verified live 2026-10-07: enabled, last run
   2026-10-06 succeeded, next 2026-11-01.
-- Seven `.claude/` hooks, each tied to a bug class this repo hit: flag-deploy
+- Eight `.claude/` hooks, each tied to a bug class this repo hit: flag-deploy
   sync, i18n key resolution, lint errors on the edited file, schema-additive
-  warning, the tab-screenshot block, the secret-commit block, and plan-review
-  dates at session start. The full list is in `CLAUDE.md` under "Automation
+  warning, the tab-screenshot block, the secret-commit block, the
+  security-scan warning before `gh pr create`, and plan-review dates at
+  session start. The full list is in `CLAUDE.md` under "Automation
   hooks". (The soak tracker and the `bpm confirm` gate this list used to name
   were retired in August 2026 with the second deployment.)
 - `main` deploys to production three times a day (only when app files

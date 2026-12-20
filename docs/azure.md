@@ -1,6 +1,6 @@
 # Azure Architecture — Badminton App
 
-Last verified against the repo: 2026-11-15. Rows marked **†** cannot be derived
+Last verified against the repo: 2026-12-15. Rows marked **†** cannot be derived
 from anything in this repository; they are what the Azure portal said when
 someone last looked, and the "Observed in the portal" section at the end is
 where a fresh look gets recorded.
