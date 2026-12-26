@@ -117,12 +117,6 @@ jobs:
           # Phase 2 ledger, stage 1: mirror every charge/payment into `ledger`.
           # Read server-side; nothing visible changes. See lib/flags.ts.
           NEXT_PUBLIC_FLAG_LEDGER_MIRROR: 'true'
-          # Card payments through Stripe (docs/plans/card-pay-prototype.md;
-          # ROADMAP non-goal lifted 2026-11-12). ON since 2026-11-15: the live
-          # STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are in Azure App Settings
-          # (Grant: "keys are in"), the webhook listening on connected accounts.
-          # Fast off switch without a rebuild: delete STRIPE_SECRET_KEY.
-          NEXT_PUBLIC_FLAG_CARD_PAY: 'true'
           # Restring invoices (docs/plans/stringing-invoice.md). ON since
           # 2026-11-16 (Grant: "turn on invoices"): a job made from now on is
           # owed only once its invoice is sent; older jobs bill at Ready as before.
