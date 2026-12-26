@@ -2,8 +2,9 @@
  * CARD PAYMENTS — a SANDBOX PROTOTYPE (docs/plans/card-pay-prototype.md).
  *
  * Began as a sandbox prototype while "card payments processing" was a locked
- * ROADMAP non-goal; the non-goal was lifted on 2026-11-12 and the flag
- * (`NEXT_PUBLIC_FLAG_CARD_PAY`) has been ON in production since 2026-11-15.
+ * ROADMAP non-goal; the non-goal was lifted on 2026-11-12 and it has been ON in
+ * production since 2026-11-15 (its flag, `NEXT_PUBLIC_FLAG_CARD_PAY`, is
+ * retired; `docs/flag-retirements.md`).
  *
  * THE MONEY FLOW (Stripe Connect, a SaaS platform with direct charges):
  *   - Each CLUB is its own Stripe account. An organiser connects it once
@@ -36,7 +37,6 @@
  */
 import Stripe from 'stripe';
 import { createHash } from 'crypto';
-import { isFlagOn } from './flags';
 import { groupDocId, groupScope, type GroupScope } from './groupScope';
 import { computeOwed, settledLines, type OwedLine } from './owedBalance';
 import { resolveIdentity } from './playerIdentity';
@@ -149,9 +149,10 @@ export function _setStripeForTests(fake: Stripe | null | undefined): void {
   override = fake;
 }
 
-/** The flag AND a key. Either missing, every card route answers as if it did not exist. */
+/** A key. Without one every card route answers as if it did not exist; deleting
+ *  STRIPE_SECRET_KEY is the off switch (no rebuild). */
 export function cardPayOn(): boolean {
-  return isFlagOn('NEXT_PUBLIC_FLAG_CARD_PAY') && stripeClient() !== null;
+  return stripeClient() !== null;
 }
 
 export function must(): Stripe {

@@ -134,7 +134,6 @@ async function quotedAndPaid(): Promise<Record<string, unknown>> {
 beforeEach(async () => {
   resetMockStore();
   setupAdminPin();
-  process.env.NEXT_PUBLIC_FLAG_CARD_PAY = 'true';
   process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR = 'true';
   process.env.STRIPE_WEBHOOK_SECRET = SECRET;
   process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test_platform';
@@ -158,7 +157,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   _setStripeForTests(undefined);
-  delete process.env.NEXT_PUBLIC_FLAG_CARD_PAY;
   delete process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
   delete process.env.STRIPE_WEBHOOK_SECRET;
   delete process.env.STRIPE_PUBLISHABLE_KEY;

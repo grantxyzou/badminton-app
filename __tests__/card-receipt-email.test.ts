@@ -89,7 +89,6 @@ beforeEach(async () => {
   resetMockStore();
   setupAdminPin();
   sendMail.mockClear();
-  process.env.NEXT_PUBLIC_FLAG_CARD_PAY = 'true';
   process.env.STRIPE_WEBHOOK_SECRET = SECRET;
   process.env.GMAIL_USER = 'club@example.test';
   process.env.GMAIL_APP_PASSWORD = 'app-password';
@@ -118,7 +117,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   _setStripeForTests(undefined);
-  delete process.env.NEXT_PUBLIC_FLAG_CARD_PAY;
   delete process.env.STRIPE_WEBHOOK_SECRET;
   delete process.env.GMAIL_USER;
   delete process.env.GMAIL_APP_PASSWORD;

@@ -131,7 +131,6 @@ const paidSession = (metadata: Record<string, string>, amount = 2700) => ({
 beforeEach(async () => {
   resetMockStore();
   setupAdminPin();
-  process.env.NEXT_PUBLIC_FLAG_CARD_PAY = 'true';
   process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR = 'true';
   process.env.STRIPE_WEBHOOK_SECRET = SECRET;
   fake = makeFake();
@@ -150,22 +149,18 @@ beforeEach(async () => {
 
 afterEach(() => {
   _setStripeForTests(undefined);
-  delete process.env.NEXT_PUBLIC_FLAG_CARD_PAY;
   delete process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
   delete process.env.STRIPE_WEBHOOK_SECRET;
 });
 
 describe('gates', () => {
-  it('every card route 404s with the flag off, and with no Stripe key', async () => {
-    for (const setup of [() => (process.env.NEXT_PUBLIC_FLAG_CARD_PAY = 'false'), () => _setStripeForTests(null)]) {
-      setup();
-      expect((await status(makeAdminRequest('GET', `${BASE}/admin/card-pay`))).status).toBe(404);
-      expect((await connect(makeAdminRequest('POST', `${BASE}/admin/card-pay`))).status).toBe(404);
-      expect((await checkout(makeRequest('POST', `${BASE}/payments/card/checkout`, {}, asLin()))).status).toBe(404);
-      expect((await deliver(paidSession({})))).toHaveProperty('status', 404);
-      process.env.NEXT_PUBLIC_FLAG_CARD_PAY = 'true';
-      _setStripeForTests(fake as unknown as Stripe);
-    }
+  it('every card route 404s with no Stripe key', async () => {
+    _setStripeForTests(null);
+    expect((await status(makeAdminRequest('GET', `${BASE}/admin/card-pay`))).status).toBe(404);
+    expect((await connect(makeAdminRequest('POST', `${BASE}/admin/card-pay`))).status).toBe(404);
+    expect((await checkout(makeRequest('POST', `${BASE}/payments/card/checkout`, {}, asLin()))).status).toBe(404);
+    expect((await deliver(paidSession({})))).toHaveProperty('status', 404);
+    _setStripeForTests(fake as unknown as Stripe);
   });
 
   it('connecting is an organiser\'s; paying needs a signed-in member', async () => {
