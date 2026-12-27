@@ -26,6 +26,7 @@ The same review, run again on both apps in light and dark, still finds a place w
 - **Tap targets: no change.** Measured by probing above and below each control's centre, every member control on Home, Stringing and Stats takes 44px; the first pass of the review had measured drawn boxes. The one short target (39px) is Home's title, the dev-mode gesture, not a member's control.
 - **A Profile page can be named in the address**: `?tab=profile&view=<page>`, for the pages a member reaches from Profile's own list (`PROFILE_VIEWS`, an allowlist; anything else opens the list). It goes through the one-shot marker Home's "See details" already used, so `ProfileTab` still has one way in. It beat a route per page: the app is one page by design.
 - **Inside the iPhone app's sheet, Back closes the sheet** (`&embed=1`, `lib/embeddedPage.ts`). The list Back would go to is the app's own screen there. The page sends Back to `bpm://close`, which only the app answers. It beat hiding Back from the app's side: the app cannot tell a page's Back from a sub-page's.
+- **A page under Edit profile closes the sheet too, when the app opened it directly** (the contact email). The app has its own Edit profile, so the page's Back has nowhere of the web's to go. Opened from the web's Edit profile inside the sheet, Back returns there as usual.
 - **"What's new" is not opened from the iPhone app.** The notes are this app's releases; the iPhone app has its own versions.
 
 ## Shape

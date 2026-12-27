@@ -76,4 +76,28 @@ describe('a Profile page in the iPhone app', () => {
     expect(leave).not.toHaveBeenCalled();
     expect(await screen.findByText('Money')).toBeTruthy();
   });
+
+  // Contact email's Back goes to Edit profile, which the app has a screen of its
+  // own for: landed on straight from the app, it closes the sheet too.
+  it('Back from a page under Edit profile closes the sheet when the app opened that page', async () => {
+    sessionStorage.setItem(EMBEDDED_KEY, '1');
+    requestProfileView('contact-email');
+    await renderSignedIn();
+    expect(await screen.findByRole('heading', { name: 'Contact email' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { name: 'Contact email' })).toBeTruthy();
+  });
+
+  it('but goes to Edit profile when the app opened Edit profile itself', async () => {
+    sessionStorage.setItem(EMBEDDED_KEY, '1');
+    requestProfileView('profile');
+    await renderSignedIn();
+    expect(await screen.findByRole('heading', { name: 'Edit profile' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /Contact email|Add an email/ }));
+    expect(await screen.findByRole('heading', { name: 'Contact email' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    expect(leave).not.toHaveBeenCalled();
+    expect(await screen.findByRole('heading', { name: 'Edit profile' })).toBeTruthy();
+  });
 });

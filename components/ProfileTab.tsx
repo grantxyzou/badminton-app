@@ -293,11 +293,28 @@ export default function ProfileTab({
     setView('root');
   }, []);
 
+  // The page an address or a Home link opened Profile on, if any.
+  const landedOn = useRef<string | null>(null);
+
+  // Back from a page under Edit profile (the name, the contact email). The app
+  // has its own Edit profile, so when it opened one of those pages directly,
+  // Back closes the sheet; when it opened Edit profile itself, Back returns there.
+  const toEditProfile = useCallback(() => {
+    if (isEmbeddedPage() && landedOn.current !== 'profile') {
+      leaveEmbeddedPage();
+      return;
+    }
+    setView('profile');
+  }, []);
+
   const onScreen = useTabActive();
   useEffect(() => {
     if (!identity || !onScreen) return;
     const asked = takeProfileView();
-    if (asked) setView(asked);
+    if (asked) {
+      landedOn.current = asked;
+      setView(asked);
+    }
   }, [identity, onScreen]);
 
   // Deep link from the public delete-account page. Waits for an identity so a
@@ -840,7 +857,7 @@ export default function ProfileTab({
   }
 
   if (v === 'name') {
-    return <NicknamePage currentName={identity.name} clubName={group?.name ?? null} onBack={() => setView('profile')} />;
+    return <NicknamePage currentName={identity.name} clubName={group?.name ?? null} onBack={toEditProfile} />;
   }
 
   if (v === 'contact-email') {
@@ -850,7 +867,7 @@ export default function ProfileTab({
         current={contactEmail ?? null}
         clubName={group?.name ?? null}
         onSaved={setContactEmail}
-        onBack={() => setView('profile')}
+        onBack={toEditProfile}
       />
     );
   }
