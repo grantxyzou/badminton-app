@@ -284,6 +284,22 @@ describe('POST /api/auth/email-code/verify with a new PIN', () => {
     expect(stored(akane.id).emailCode).toBeUndefined();
   });
 
+  it('a reset signs every other device out; a plain code sign-in on a PIN account does not', async () => {
+    const cut = (id: string) => stored(id) as { sessionsNotBefore?: string; widgetPassNotBefore?: string };
+    const akane = await seedAkane({ pinHash: await hashPin('5821'), mailboxProven: true });
+
+    const plain = await verify(req('verify', { email: addr, code: await codeFor() }));
+    expect(plain.status).toBe(200);
+    expect(cut(akane.id).sessionsNotBefore).toBeUndefined();
+
+    const res = await verify(req('verify', { email: addr, code: await codeFor(), newPin: '7302' }));
+    expect(res.status).toBe(200);
+    expect(cut(akane.id).sessionsNotBefore).toBeDefined();
+    expect(cut(akane.id).widgetPassNotBefore).toBe(cut(akane.id).sessionsNotBefore);
+    // The person who reset it is signed in by this answer.
+    expect(res.headers.getSetCookie().join('\n')).toMatch(/member_session=[^;]+;/);
+  });
+
   it('leaves the PIN alone when the code is wrong', async () => {
     const old = await hashPin('5821');
     const akane = await seedAkane({ pinHash: old });

@@ -32,6 +32,9 @@
  *   without one is simply signed in, and `pinReset: false` says so.
  * - A reset clears the per-account PIN lock (`pinLock`, lib/pinLockout.ts),
  *   since the person who was locked out is the one who just proved themselves.
+ * - A reset signs every OTHER device out (Grant, 2026-12-27), the way a
+ *   take-back does: someone who had the old PIN, or a few minutes in the
+ *   inbox, keeps no session. This device is signed in after the cut-off.
  * - A code for an address with no account (a club's link) ignores `newPin`.
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -148,7 +151,7 @@ export async function POST(req: NextRequest) {
     const next = {
       ...rest,
       ...(ownAddress ? { emailVerified: true, mailboxProven: true } : {}),
-      ...(takeBack ? { sessionsNotBefore: at, widgetPassNotBefore: at } : {}),
+      ...(takeBack || pinReset ? { sessionsNotBefore: at, widgetPassNotBefore: at } : {}),
       ...(pinReset ? { pinHash: await hashPin(newPin as string) } : {}),
     } as Member & { _etag?: string };
     const container = getContainer('members');
@@ -165,7 +168,7 @@ export async function POST(req: NextRequest) {
       await container.items.upsert(next);
     }
 
-    if (takeBack) await signOutEveryClub(member.id, at);
+    if (takeBack || pinReset) await signOutEveryClub(member.id, at);
     void touchIdentity('email', email);
 
     const res = NextResponse.json({
