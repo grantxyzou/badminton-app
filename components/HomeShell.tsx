@@ -48,6 +48,8 @@ import { useInAppNavigation } from '@/lib/inAppNavigate';
 import { useAppShortcuts } from '@/lib/appShortcuts';
 import { useWidgetBridge } from '@/lib/widgetBridge';
 import { requestGameLog } from '@/lib/gameIntent';
+import { profileViewFromParam, requestProfileView } from '@/lib/profileView';
+import { markEmbeddedPage } from '@/lib/embeddedPage';
 import { parseGameParam } from '@/lib/scoreRules';
 import { useEverOpened } from '@/lib/useEverOpened';
 import { prewarmInsight } from '@/lib/useInsight';
@@ -478,11 +480,22 @@ export default function HomeShell({ initialAnnouncement, authProviders = [], mem
     // Precedence: explicit ?tab= deep-link → restored last tab → Home default.
     const tabParam = toTab(params.get('tab'));
     if (tabParam) {
+      // `?tab=profile&view=balance&embed=1`: the iPhone app showing one Profile
+      // page in a sheet (docs/plans/ios-web-cohesion.md). The view goes through
+      // the same one-shot marker Home's "See details" uses, so ProfileTab has
+      // one way in; an unknown value opens Profile's list.
+      if (tabParam === 'profile') {
+        const view = profileViewFromParam(params.get('view'));
+        if (view) requestProfileView(view);
+        markEmbeddedPage(params.get('embed'));
+      }
       setActiveTab(tabParam);
       // Strip the param after applying so it doesn't linger in the URL the iOS
       // PWA restores on cold start (which would then override the Home default).
       const url = new URL(window.location.href);
       url.searchParams.delete('tab');
+      url.searchParams.delete('view');
+      url.searchParams.delete('embed');
       window.history.replaceState(window.history.state, '', url);
       return;
     }

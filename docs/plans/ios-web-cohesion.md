@@ -24,6 +24,9 @@ The same review, run again on both apps in light and dark, still finds a place w
 - **The header's three buttons sit under a sheet's backdrop** (layer 54, under 55). At 60 they stayed bright and tappable above the scrim of an open sheet.
 - **The seeded week names its venue in `locationName`.** The seed wrote `locationVenue`, which no screen or type reads, so the mock's Location tile had no place name.
 - **Tap targets: no change.** Measured by probing above and below each control's centre, every member control on Home, Stringing and Stats takes 44px; the first pass of the review had measured drawn boxes. The one short target (39px) is Home's title, the dev-mode gesture, not a member's control.
+- **A Profile page can be named in the address**: `?tab=profile&view=<page>`, for the pages a member reaches from Profile's own list (`PROFILE_VIEWS`, an allowlist; anything else opens the list). It goes through the one-shot marker Home's "See details" already used, so `ProfileTab` still has one way in. It beat a route per page: the app is one page by design.
+- **Inside the iPhone app's sheet, Back closes the sheet** (`&embed=1`, `lib/embeddedPage.ts`). The list Back would go to is the app's own screen there. The page sends Back to `bpm://close`, which only the app answers. It beat hiding Back from the app's side: the app cannot tell a page's Back from a sub-page's.
+- **"What's new" is not opened from the iPhone app.** The notes are this app's releases; the iPhone app has its own versions.
 
 ## Shape
 
@@ -33,3 +36,5 @@ The same review, run again on both apps in light and dark, still finds a place w
 | Shared privacy answer | `lib/useStatsPrivacy.ts`, `__tests__/use-stats-privacy-shared.test.tsx` |
 | Header buttons under the scrim | `app/globals.css`, `__tests__/sheet-covers-header-canary.test.ts` |
 | Seeded venue | `lib/cosmos.ts`, `__tests__/dev-seed-venue.test.ts` |
+| A page by address | `lib/profileView.ts`, `components/HomeShell.tsx`, `__tests__/profile-view.test.ts` |
+| Back inside the iPhone app | `lib/embeddedPage.ts`, `components/ProfileTab.tsx`, `__tests__/embedded-page.test.ts`, `__tests__/components/ProfileTab.embedded.test.tsx` |

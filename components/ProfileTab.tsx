@@ -1,6 +1,6 @@
 'use client';
 import { usePageBack } from '@/lib/pageStack';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sharedFetch } from '@/lib/sharedRead';
 import { useTranslations } from 'next-intl';
 import { getIdentity, clearIdentity, IDENTITY_EVENT, type Identity } from '@/lib/identity';
@@ -35,6 +35,7 @@ import NicknamePage from './profile/NicknamePage';
 import ContactEmailPage from './profile/ContactEmailPage';
 import { useStatsPrivacy } from '@/lib/useStatsPrivacy';
 import { takeProfileView } from '@/lib/profileView';
+import { isEmbeddedPage, leaveEmbeddedPage } from '@/lib/embeddedPage';
 import { useTabActive } from '@/lib/tabActivity';
 import { useAdminNeedsYou } from '@/lib/useAdminNeedsYou';
 import { useCurrentGroup } from '@/lib/useCurrentGroup';
@@ -281,6 +282,17 @@ export default function ProfileTab({
   // signed-in member, and the marker is consumed only once one exists.
   // On each ARRIVAL: the tab is kept, and usually mounted before the link
   // is tapped (lib/tabActivity.ts).
+  // Back from a page to Profile's list. Inside the iPhone app's sheet
+  // (lib/embeddedPage.ts) the list is the app's own screen, so Back asks the
+  // app to close the sheet and this page stays as it is underneath.
+  const toRoot = useCallback(() => {
+    if (isEmbeddedPage()) {
+      leaveEmbeddedPage();
+      return;
+    }
+    setView('root');
+  }, []);
+
   const onScreen = useTabActive();
   useEffect(() => {
     if (!identity || !onScreen) return;
@@ -461,12 +473,12 @@ export default function ProfileTab({
   // Report a problem is a page (spec §6), and reachable signed out too: a
   // sign-up problem is exactly the report worth catching.
   if (view === 'report' && !twoPages) {
-    return <ReportProblemPage name={identity?.name} onBack={() => setView('root')} />;
+    return <ReportProblemPage name={identity?.name} onBack={toRoot} />;
   }
 
   // Support (spec §7): the guides, common questions and ways to reach a person.
   if (view === 'support' && !twoPages) {
-    return <SupportPage isAdmin={isAdmin} onReport={() => setView('report')} onBack={() => setView('root')} />;
+    return <SupportPage isAdmin={isAdmin} onReport={() => setView('report')} onBack={toRoot} />;
   }
 
   if (!identity || deviceSignedOut) {
@@ -766,16 +778,16 @@ export default function ProfileTab({
   // the list instead (below), so this is a function of the view.
   const subScreen = (v: typeof view): ReactNode => {
   if (v === 'report') {
-    return <ReportProblemPage name={identity?.name} onBack={() => setView('root')} />;
+    return <ReportProblemPage name={identity?.name} onBack={toRoot} />;
   }
   if (v === 'support') {
-    return <SupportPage isAdmin={isAdmin} onReport={() => setView('report')} onBack={() => setView('root')} />;
+    return <SupportPage isAdmin={isAdmin} onReport={() => setView('report')} onBack={toRoot} />;
   }
 
   if (v === 'groups' && group) {
     return (
       <GroupsPage
-        onBack={() => setView('root')}
+        onBack={toRoot}
         groups={groups}
         loading={groupsLoading}
         loadError={groupsError}
@@ -795,7 +807,7 @@ export default function ProfileTab({
   }
 
   if (v === 'stats-privacy') {
-    return <StatsPrivacyScreen onBack={() => setView('root')} state={privacyState} />;
+    return <StatsPrivacyScreen onBack={toRoot} state={privacyState} />;
   }
 
   if (v === 'signin') {
@@ -806,7 +818,7 @@ export default function ProfileTab({
           pinIsSet={pinIsSet}
           onChangePin={() => setRecoveryPinOpen(true)}
           onRecoveryCode={() => setEnterCodeOpen(true)}
-          onBack={() => setView('root')}
+          onBack={toRoot}
         />
         {/* On two pages the root, still mounted beside this page, already
             renders them; a second copy stacked two sheets on one tap. */}
@@ -816,15 +828,15 @@ export default function ProfileTab({
   }
 
   if (v === 'gift-cards') {
-    return <GiftCardsPage state={credit} onBack={() => setView('root')} />;
+    return <GiftCardsPage state={credit} onBack={toRoot} />;
   }
 
   if (v === 'balance') {
-    return <AccountBalancePage balance={balanceState} credit={credit} onBack={() => setView('root')} />;
+    return <AccountBalancePage balance={balanceState} credit={credit} onBack={toRoot} />;
   }
 
   if (v === 'give-gift') {
-    return <GiveGiftPage clubName={group?.name ?? null} onBack={() => setView('root')} />;
+    return <GiveGiftPage clubName={group?.name ?? null} onBack={toRoot} />;
   }
 
   if (v === 'name') {
@@ -859,7 +871,7 @@ export default function ProfileTab({
           onEditName={() => setView('name')}
           onEditContactEmail={() => setView('contact-email')}
           onDeleteAccount={() => setDeleteAccountOpen(true)}
-          onBack={() => setView('root')}
+          onBack={toRoot}
         />
         <DeleteAccountSheet
           open={deleteAccountOpen}
