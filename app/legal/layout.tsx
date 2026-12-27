@@ -22,7 +22,10 @@ export default async function LegalLayout({ children }: { children: React.ReactN
   return (
     <div style={{ minHeight: '100vh', paddingBottom: 'calc(var(--space-9) + var(--space-5))' }}>
       <ThemeToggle />
+      {/* `legal-header`: the iPhone app hides this bar by that class when it shows
+          a legal page in a sheet (__tests__/legal-header-hook.test.ts). */}
       <header
+        className="legal-header"
         style={{
           position: 'sticky',
           top: 0,

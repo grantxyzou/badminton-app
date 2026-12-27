@@ -36,5 +36,6 @@ The same review, run again on both apps in light and dark, still finds a place w
 | Shared privacy answer | `lib/useStatsPrivacy.ts`, `__tests__/use-stats-privacy-shared.test.tsx` |
 | Header buttons under the scrim | `app/globals.css`, `__tests__/sheet-covers-header-canary.test.ts` |
 | Seeded venue | `lib/cosmos.ts`, `__tests__/dev-seed-venue.test.ts` |
+| Legal pages' top bar, for the app to hide | `app/legal/layout.tsx`, `__tests__/legal-header-hook.test.ts` |
 | A page by address | `lib/profileView.ts`, `components/HomeShell.tsx`, `__tests__/profile-view.test.ts` |
 | Back inside the iPhone app | `lib/embeddedPage.ts`, `components/ProfileTab.tsx`, `__tests__/embedded-page.test.ts`, `__tests__/components/ProfileTab.embedded.test.tsx` |
