@@ -29,6 +29,31 @@ The same review, run again on both apps in light and dark, still finds a place w
 - **A page under Edit profile closes the sheet too, when the app opened it directly** (the contact email). The app has its own Edit profile, so the page's Back has nowhere of the web's to go. Opened from the web's Edit profile inside the sheet, Back returns there as usual.
 - **"What's new" is not opened from the iPhone app.** The notes are this app's releases; the iPhone app has its own versions.
 
+## Where everything is
+
+The web app has four tabs (Home, Stringing, Stats, Profile); the iPhone app has two (Home, Profile). The difference is deliberate (Grant, 2026-12-27: the iPhone app stays contained): everything is reachable on both, and what the iPhone app has no screen of its own for opens as the web's own page in a sheet. Names are the same on both.
+
+| A member wants to | Web | iPhone |
+|---|---|---|
+| See this week, sign up, cancel, add a guest | Home | Home |
+| See what they owe and pay ("Payment") | Home | Home; "See details" and "Add a code" open the web's Account balance and Credit pages |
+| See their level | Home's level card, which opens the Stats tab | Home's level card, which opens Your stats (web page) |
+| Check in, log a game, gear and racket fit | Stats tab | Profile → Your stats (web page) |
+| Ask for a restring, see what strings are offered | Stringing tab | Home's Stringing card (the full page opens as a sheet) |
+| Work the stringing bench (stringers, admins) | Stringing tab → Stringing jobs; Admin → Stringing | Profile → Stringing jobs (native) |
+| Switch club | Profile → Your clubs | Profile → Your clubs (native list) |
+| Join or create a club | Profile → Your clubs | Not in the app: the web, or an invite link |
+| Credit, Account balance | Profile | Profile → Money (web pages) |
+| Report a problem, Support | Profile | Profile → Help (web pages) |
+| Stats & privacy, Privacy policy | Profile | Profile → Privacy (web pages) |
+| What's new | Profile | Not in the app (the web's list is about the web) |
+| Name, picture, contact email | Profile → Edit profile | Profile → Edit profile (native); the picture and the contact email open the web's pages |
+| PIN, email and password, Apple, Google | Profile → How you sign in | Profile → How you sign in (native) |
+| Notifications | Profile | Profile → Notifications (native) |
+| Language, light or dark | Header toggles | Follows the phone |
+| Admin | Profile → Admin tools | Profile → Admin tools (web page) |
+| Home-screen widget, the App Clip | Not on the web | iPhone only |
+
 ## Shape
 
 | Piece | File |
