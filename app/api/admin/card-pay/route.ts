@@ -10,8 +10,7 @@
  *          organiser to confirm they told Mastercard and Stripe.
  *
  * ORGANISER ONLY, both: where a club's money lands is the organiser's call,
- * like handing out credit codes. 404 while NEXT_PUBLIC_FLAG_CARD_PAY is off
- * or no STRIPE_SECRET_KEY is set.
+ * like handing out credit codes. 404 while no STRIPE_SECRET_KEY is set.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminAuthedWithMember, unauthorized } from '@/lib/auth';

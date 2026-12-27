@@ -124,6 +124,7 @@ Nothing here changes what you see. It removes four leftovers the "replace in pla
 
 ## Unreleased
 
+- **Card payments no longer have a build switch behind them** (2026-12-26). They have been on since 2026-11-15; the Stripe key is now the only switch, and removing it still turns every card route off without a rebuild. Nothing looks different.
 - **The session snapshot records when sign-ups really opened** (2026-12-07). When a session is archived, its record now holds how many hours before the start sign-ups were opened. It stored 0 every week until now, which was the last placeholder left in the code. Nothing looks different.
 - **Dependency updates** (2026-12-07): Next 16.5, next-intl 4.16.3, the Anthropic SDK 1.17, Stripe.js 10.5 and the week's smaller bumps, tested together with a production build. Capacitor 9 is held back: it needs Node 24 and a new store build.
 - **The key-protected metrics report carries the last Ledger check** (2026-12-07): when it ran, how many people it checked, and how many lines disagreed by reason, as counts with no member ids or amounts (`ledgerCheck`, `lib/metrics.ts`); it is absent while the ledger mirror is off, like the inbox's own copy. The daily health routine reads it so a red or stale check reaches Grant's phone instead of waiting for someone to open the ledger.

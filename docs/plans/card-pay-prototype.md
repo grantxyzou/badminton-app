@@ -53,7 +53,7 @@ If, once a club turns it on, fewer than 20% of that club's settled lines over fo
 | Organiser card, on the E-transfers page | `components/admin/CommandCenter/CardPayCard.tsx` |
 | Visa / Mastercard acceptance marks on the button (Amex removed 2026-11-23: the club does not take it) | `public/brand/cards/` — from Aaron Fagan's svg-credit-card-payment-icons (flat-rounded), Apache-2.0, its LICENSE beside them; copied as SVG text, not a dependency |
 | `paidVia: 'card'`, ledger id + "Card" in the money view | `lib/types.ts`, `lib/ledgerMirror.ts`, `lib/ledgerView.ts`, `components/admin/LedgerPage.tsx` |
-| Flag | `NEXT_PUBLIC_FLAG_CARD_PAY` (`lib/flags.ts`, `'false'` in both workflows) |
+| Flag | `NEXT_PUBLIC_FLAG_CARD_PAY`, on in production from 2026-11-15 and retired 2026-12-26 (`docs/flag-retirements.md`); deleting `STRIPE_SECRET_KEY` is the off switch |
 | Tests | `__tests__/group-card-pay.test.ts` |
 
 Server settings it needs (App Settings, never committed): `STRIPE_SECRET_KEY` (a live restricted key: Accounts, Account Links, Checkout Sessions and Charges and Refunds as Write; Payment Intents as Read) and `STRIPE_WEBHOOK_SECRET` (a webhook for **events on connected accounts** at `https://bpm.grantzou.com/bpm/api/payments/card/webhook`, listening for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`). The fast off switch is deleting `STRIPE_SECRET_KEY`: every card route answers 404 from the next restart, with no rebuild.
