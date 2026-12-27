@@ -212,8 +212,10 @@ function seedDevScenarioIfRequested(containerName: string) {
   // Only seed once, on first access to any container we care about.
   // `memberships` and `groups` too: with groups on, a name-and-PIN sign-in
   // reads the roster before it reads any member, and a seed that waited for
-  // `members` answered that first sign-in "no such person".
-  if (!['sessions', 'members', 'memberships', 'groups'].includes(containerName)) return;
+  // `members` answered that first sign-in "no such person". `identities` for
+  // the same reason: "Forgot your PIN?" looks the email up before anything
+  // else, and on a fresh server that lookup found no Lin and sent no code.
+  if (!['sessions', 'members', 'memberships', 'groups', 'identities'].includes(containerName)) return;
 
   const now = new Date();
   const sessionDate = new Date(now.getTime() + (played ? -3 * 60 * 60 * 1000 : 2 * 24 * 60 * 60 * 1000));
