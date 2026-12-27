@@ -69,7 +69,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 const DAY_LONG = { weekday: 'long', month: 'long', day: 'numeric' } as const;
 /** When a members-first window ends: "Mon 11:59 PM" — a day this week, so no date. */
 const WINDOW_END = { weekday: 'short', hour: 'numeric', minute: '2-digit' } as const;
-const TIME_SHORT = { hour: '2-digit', minute: '2-digit' } as const;
+const TIME_SHORT = { hour: 'numeric', minute: '2-digit' } as const;
 
 interface HomeTabProps {
   onTabChange?: (tab: Tab) => void;

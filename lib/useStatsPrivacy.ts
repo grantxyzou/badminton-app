@@ -7,6 +7,16 @@ import type { StatsPrivacy } from './statsPrivacy';
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 /**
+ * "This member's answer has just changed — anyone holding it should re-read."
+ * Stats and Profile each hold this hook and both stay mounted, so an answer
+ * saved on one left the other showing the old one until a reload (found
+ * 2026-12-27: "Keep it private" on Stats, "On" in Profile). A bare signal
+ * with no payload, like `BALANCE_EVENT` in lib/balanceRefresh.ts: a holder
+ * re-reads the endpoint it already trusts.
+ */
+export const STATS_PRIVACY_EVENT = 'badminton:stats-privacy-changed';
+
+/**
  * Read and write the member's club-comparison preference.
  *
  * Shared by the first-run consent sheet and the Profile → Stats & privacy
@@ -68,6 +78,12 @@ export function useStatsPrivacy(name: string | null): UseStatsPrivacy {
     };
   }, [name, nonce]);
 
+  useEffect(() => {
+    const reread = () => setNonce((n) => n + 1);
+    window.addEventListener(STATS_PRIVACY_EVENT, reread);
+    return () => window.removeEventListener(STATS_PRIVACY_EVENT, reread);
+  }, []);
+
   const save = useCallback(
     async (clubComparison: boolean): Promise<boolean> => {
       if (!name) return false;
@@ -84,6 +100,7 @@ export function useStatsPrivacy(name: string | null): UseStatsPrivacy {
         // Trust the SERVER's echo, not a locally-guessed shape: promptedAt is
         // stamped server-side and is what stops the sheet re-firing.
         setPrivacy((body?.statsPrivacy ?? null) as StatsPrivacy | null);
+        window.dispatchEvent(new CustomEvent(STATS_PRIVACY_EVENT));
         return true;
       } catch {
         setSaveError(true);

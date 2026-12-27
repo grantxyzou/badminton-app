@@ -4614,7 +4614,11 @@ html.vt-signup .vt-home-account { view-transition-name: home-account; }
 .notif-toggle {
   position: fixed;
   top: calc(16px + var(--banner-offset, 0px) + env(safe-area-inset-top, 0px));
-  z-index: 60;
+  /* Above the tab bar (50) and the string peek (52), UNDER a sheet's backdrop
+     (55): an open sheet dims these with the rest of the page. At 60 they
+     stayed bright and tappable above the scrim (2026-12-27;
+     __tests__/sheet-covers-header-canary.test.ts). */
+  z-index: 54;
   width: 36px;
   height: 36px;
   border-radius: 50%;

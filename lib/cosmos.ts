@@ -237,7 +237,7 @@ function seedDevScenarioIfRequested(containerName: string) {
       costPerCourt: 60,
       maxPlayers: 12,
       signupOpen: !played,
-      locationVenue: "Wing's Badminton",
+      locationName: "Wing's Badminton",
       locationAddress: '11820 Horseshoe Way, Richmond',
       showCostBreakdown: true,
       createdAt: now.toISOString(),
