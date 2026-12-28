@@ -35,7 +35,7 @@
     "@capacitor/ios": "^8.7.2",
     "@capacitor/share": "^8.0.4",
     "@capacitor/status-bar": "^8.0.5",
-    "@capawesome/capacitor-app-shortcuts": "^8.0.3",
+    "@capawesome/capacitor-app-shortcuts": "^9.0.0",
     "@capawesome/capacitor-badge": "^8.0.4",
     "@formatjs/intl-localematcher": "^0.10.4",
     "@stripe/stripe-js": "^10.5.1",
