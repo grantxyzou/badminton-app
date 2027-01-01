@@ -7,6 +7,8 @@ import { sharedFetch } from '@/lib/sharedRead';
 import { isDormant, type DormantInput } from '@/lib/dormant';
 import { dueFor, todayIso } from '@/lib/stringingDue';
 import { useClubRun } from '@/lib/useClubRun';
+import { sessionIsOver, weekSignal, type WeekSignal } from '@/lib/weekSignal';
+import type { Session } from '@/lib/types';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
@@ -37,6 +39,8 @@ export interface AdminNeedsYou {
     birds: { stock: number; weeksLeft: number | null; reorder: BirdReorder | null } | null;
     dormant: number | null;
     roster: { active: number; total: number } | null;
+    /** The week's one chore (lib/weekSignal.ts); `null` also when there is none. */
+    week: WeekSignal | null;
   } | null;
   /** Some check failed, so an empty top of Admin would be a lie. */
   incomplete: boolean;
@@ -80,6 +84,8 @@ export function benchSignals(rows: BenchRow[], today = todayIso()): { waiting: n
  *   - a stringing request nobody has taken, or a job past its ready-by date
  *     (audit 2026-10-11: three unclaimed requests and a job two days late
  *     read as "1 need you", because nothing counted the bench)
+ *   - the week's one chore: no next session, sign-ups still closed, or too
+ *     few signed up near the deadline (lib/weekSignal.ts)
  */
 /** `refreshKey` re-reads, for the Command Center after a payment or a move on the bench. */
 export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYou {
@@ -131,7 +137,7 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
         return v;
       };
 
-      const [players, birds, members, bench, inboxCount] = await Promise.all([
+      const [players, birds, members, bench, inboxCount, current] = await Promise.all([
         read(fetch(`${BASE}/api/players?all=true`, { cache: 'no-store' }), async (r) => {
           // A new group has no session yet: nobody can be unpaid, and that is
           // an answer, not a failed check.
@@ -151,6 +157,19 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
           if (typeof waiting !== 'number') throw new Error('needs-you check: no count');
           return waiting;
         }),
+        /* The week FAILS OPEN too. No session yet is an answer: the session
+           card below already asks for the first one. */
+        read(sharedFetch('/api/session'), async (r): Promise<{ session: Partial<Session> | null; skipDates: string[] }> => {
+          if (await isNoActiveSession(r)) return { session: null, skipDates: [] };
+          const session = (await okJson(r)) as Partial<Session>;
+          if (!sessionIsOver(session, Date.now())) return { session, skipDates: [] };
+          // Weeks off only matter once the session is over. Unread, the card
+          // shows: a reminder during a week off beats none when one is due.
+          const settings = await sharedFetch('/api/admin/settings')
+            .then((s) => (s.ok ? (s.json() as Promise<{ skipDates?: unknown }>) : null))
+            .catch(() => null);
+          return { session, skipDates: Array.isArray(settings?.skipDates) ? (settings.skipDates as string[]) : [] };
+        }),
       ]);
       if (cancelled) return;
 
@@ -169,6 +188,11 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
       const roster = members && members.filter((m) => m.active !== false);
       const dormant = members && members.filter((m) => isDormant(m)).length;
 
+      // Without the list nobody can say how full the session is, and that
+      // failure is already reported; the other two rules do not read it.
+      const found = current && weekSignal(current.session, players ?? [], current.skipDates, Date.now());
+      const week = found?.kind === 'few' && players === null ? null : found;
+
       const signals = Array.isArray(bench) && !benchOff ? benchSignals(bench) : null;
       setStringing(signals);
       setBreakdown({
@@ -177,16 +201,17 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
         birds: birds && { stock, weeksLeft: birdWeeksLeft(stock, burn), reorder },
         dormant,
         roster: roster && { active: roster.filter((m) => !isDormant(m)).length, total: roster.length },
+        week,
       });
       // Set on every run, so a success after a sign-in clears an earlier failure.
       const coreFailed = players === null || birds === null || members === null;
       setLoadError(coreFailed);
-      setIncomplete(coreFailed || inbox === null || (bench === null && !benchOff));
+      setIncomplete(coreFailed || inbox === null || current === null || (bench === null && !benchOff));
       setRefused(wasRefused);
       setNeedsYou(
         coreFailed
           ? null
-          : [!!unpaid, !!inbox, reorder === 'now' || reorder === 'soon', !!dormant, signals !== null && signals.waiting + signals.late > 0]
+          : [!!week, !!unpaid, !!inbox, reorder === 'now' || reorder === 'soon', !!dormant, signals !== null && signals.waiting + signals.late > 0]
               .filter(Boolean).length,
       );
     })();

@@ -5,6 +5,7 @@ import ProfileEyebrow from '@/components/primitives/ProfileEyebrow';
 import { StateLink } from '@/components/primitives/StateCard';
 import { useRevealReady } from '@/components/primitives/Reveal';
 import type { AdminNeedsYou } from '@/lib/useAdminNeedsYou';
+import type { WeekSignal } from '@/lib/weekSignal';
 
 /**
  * THE TOP OF ADMIN: one card per thing that needs somebody, and no card for a
@@ -40,9 +41,32 @@ function shuttlesLeft(stock: number, weeks: number | null): string {
   return `about ${whole} ${whole === 1 ? 'week' : 'weeks'} left`;
 }
 
+const plural = (n: number, one: string) => (n === 1 ? one : `${one}s`);
+
+/** The week's card, without where it goes. Hours under two days, then days. */
+function weekCard(week: WeekSignal): Omit<Card, 'onClick'> {
+  switch (week.kind) {
+    case 'no_next':
+      return { key: 'week', icon: 'event', title: 'No next session', big: week.days, small: `${plural(week.days, 'day')} since the last one` };
+    case 'closed': {
+      const hours = Math.max(1, Math.floor(week.hoursToStart));
+      const inDays = hours >= 48;
+      const big = inDays ? Math.floor(hours / 24) : hours;
+      return { key: 'week', icon: 'how_to_reg', title: 'Sign-ups closed', big, small: `${plural(big, inDays ? 'day' : 'hour')} to the session`, tone: 'warn' };
+    }
+    case 'few': {
+      const hours = Math.floor(week.hoursLeft);
+      const left = hours < 1 ? 'closes within the hour' : `closes in ${hours} ${plural(hours, 'hour')}`;
+      return { key: 'week', icon: 'group_add', title: 'Few sign-ups', big: week.signedUp, small: `of ${week.spots} in, ${left}`, tone: 'warn' };
+    }
+  }
+}
+
 export default function NeedsYouCards({
   signals,
   onRetry,
+  onOpenSession,
+  onCreateSession,
   onOpenInbox,
   onOpenPayments,
   onOpenBirds,
@@ -51,6 +75,8 @@ export default function NeedsYouCards({
 }: {
   signals: AdminNeedsYou;
   onRetry: () => void;
+  onOpenSession: () => void;
+  onCreateSession: () => void;
   onOpenInbox: () => void;
   onOpenPayments: () => void;
   onOpenBirds: () => void;
@@ -58,8 +84,9 @@ export default function NeedsYouCards({
   onOpenDormant: () => void;
 }) {
   const { breakdown, stringing, incomplete, refused } = signals;
-  const { inbox = null, unpaid = null, birds = null, dormant = null } = breakdown ?? {};
+  const { inbox = null, unpaid = null, birds = null, dormant = null, week = null } = breakdown ?? {};
   const cards: Card[] = [];
+  if (week) cards.push({ ...weekCard(week), onClick: week.kind === 'no_next' ? onCreateSession : onOpenSession });
   if (inbox) cards.push({ key: 'inbox', icon: 'receipt_long', title: 'Payments', big: inbox, small: 'to look at', onClick: onOpenInbox });
   if (unpaid) cards.push({ key: 'unpaid', icon: 'payments', title: 'Unpaid', big: unpaid, small: 'this session', onClick: onOpenPayments });
   if (birds && (birds.reorder === 'now' || birds.reorder === 'soon')) {

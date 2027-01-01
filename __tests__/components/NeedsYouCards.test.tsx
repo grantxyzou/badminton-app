@@ -7,6 +7,7 @@ import { useAdminNeedsYou } from '@/lib/useAdminNeedsYou';
 import { resetSharedReads } from '@/lib/sharedRead';
 import { announceClubRun } from '@/lib/useClubRun';
 import { applyStyle } from '@/lib/clubRun';
+import { clubWallClock } from '@/lib/fmt';
 
 /**
  * The top of Admin: a card per thing that needs somebody, none for a thing
@@ -19,11 +20,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Over = { players?: unknown; birds?: unknown; members?: unknown; jobs?: unknown[]; waiting?: number; status?: Record<string, number> };
+type Over = { session?: unknown; skipDates?: string[]; players?: unknown; birds?: unknown; members?: unknown; jobs?: unknown[]; waiting?: number; status?: Record<string, number> };
 function stub(o: Over) {
   const answer = (path: string, body: unknown) => new Response(JSON.stringify(body), { status: o.status?.[path] ?? 200 });
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.includes('/api/session')) return answer('session', o.session ?? {});
+    if (url.includes('/api/admin/settings')) return answer('settings', { skipDates: o.skipDates ?? [] });
     if (url.includes('/api/stringing/jobs')) return answer('jobs', { jobs: o.jobs ?? [] });
     if (url.includes('/api/admin/payments')) return answer('inbox', { configured: true, waiting: o.waiting ?? 0 });
     if (url.includes('/api/players')) return answer('players', o.players ?? []);
@@ -33,7 +36,7 @@ function stub(o: Over) {
   }));
 }
 
-const handlers = () => ({ onOpenInbox: vi.fn(), onOpenPayments: vi.fn(), onOpenBirds: vi.fn(), onOpenDormant: vi.fn(), onOpenBench: vi.fn() });
+const handlers = () => ({ onOpenSession: vi.fn(), onCreateSession: vi.fn(), onOpenInbox: vi.fn(), onOpenPayments: vi.fn(), onOpenBirds: vi.fn(), onOpenDormant: vi.fn(), onOpenBench: vi.fn() });
 
 function Console(h: ReturnType<typeof handlers>) {
   const [n, setN] = useState(0);
@@ -71,7 +74,7 @@ describe('<NeedsYouCards />', () => {
     expect(container.textContent).toBe('');
   });
 
-  it.each(['players', 'birds', 'members', 'jobs', 'inbox'])('a failed %s check never reads as nothing', async (path) => {
+  it.each(['players', 'birds', 'members', 'jobs', 'inbox', 'session'])('a failed %s check never reads as nothing', async (path) => {
     stub({ status: { [path]: 500 } });
     render(<Console {...handlers()} />);
     expect(await screen.findByText(/Couldn.t check everything/)).toBeDefined();
@@ -86,6 +89,44 @@ describe('<NeedsYouCards />', () => {
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     await waitFor(() => expect(screen.queryByText(/Couldn.t check everything/)).toBeNull());
     expect(await card(/Payments.*1/)).toBeDefined();
+  });
+
+  const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+
+  it('sign-ups still closed: the card opens the session', async () => {
+    stub({ session: { datetime: inHours(50.5), deadline: inHours(30), maxPlayers: 12, signupOpen: false } });
+    const h = handlers();
+    render(<Console {...h} />);
+    fireEvent.click(await card(/Sign-ups closed.*2.*days to the session/));
+    expect(h.onOpenSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('few in near the deadline says how many, of how many, and how long', async () => {
+    stub({ session: { datetime: inHours(40), deadline: inHours(20.5), maxPlayers: 12, signupOpen: true }, players: [{ paid: true }, { paid: true }] });
+    render(<Console {...handlers()} />);
+    expect(await card(/Few sign-ups.*2.*of 12 in, closes in 20 hours/)).toBeDefined();
+  });
+
+  it('a list that could not be read is never "0 in"', async () => {
+    stub({ session: { datetime: inHours(40), deadline: inHours(20), maxPlayers: 12, signupOpen: true }, status: { players: 500 } });
+    render(<Console {...handlers()} />);
+    expect(await screen.findByText(/Couldn.t check everything/)).toBeDefined();
+    expect(screen.queryByText('Few sign-ups')).toBeNull();
+  });
+
+  it('a played session with no next one opens the form that makes it, unless the week is off', async () => {
+    const played = { datetime: inHours(-49), endDatetime: inHours(-47), maxPlayers: 12, signupOpen: true };
+    stub({ session: played });
+    const h = handlers();
+    const { unmount } = render(<Console {...h} />);
+    fireEvent.click(await card(/No next session.*days since the last one/));
+    expect(h.onCreateSession).toHaveBeenCalledTimes(1);
+    unmount();
+    resetSharedReads();
+    stub({ session: played, skipDates: [clubWallClock(inHours(-49 + 168)).date] });
+    const { container } = render(<Console {...handlers()} />);
+    await settle();
+    expect(container.textContent).toBe('');
   });
 
   it('a refused check says the session is gone, not "try again"', async () => {
