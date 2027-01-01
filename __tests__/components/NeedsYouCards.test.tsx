@@ -14,6 +14,9 @@ import { clubWallClock } from '@/lib/fmt';
  * that does not (docs/plans/attention-cards.md). Same signals as Profile's
  * count, through the same hook.
  */
+/** A session whose bill is sent, far enough off to need nothing itself. */
+const BILLED = { datetime: '2999-01-07T20:00:00-08:00', signupOpen: true, settled: { costPerPerson: 1 } };
+
 afterEach(() => {
   cleanup();
   resetSharedReads();
@@ -49,6 +52,7 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60
 describe('<NeedsYouCards />', () => {
   it('draws a card per signal with its number, and each opens its fix', async () => {
     stub({
+      session: BILLED,
       waiting: 2,
       players: [{ paid: false }, { paid: false }, { paid: false }, { paid: true }],
       birds: { currentStock: 1, burnPerSession: 2 },
@@ -129,6 +133,13 @@ describe('<NeedsYouCards />', () => {
     expect(container.textContent).toBe('');
   });
 
+  it('nobody is unpaid until the bill is sent', async () => {
+    stub({ session: { ...BILLED, settled: undefined }, players: [{ paid: false }, { paid: false }] });
+    const { container } = render(<Console {...handlers()} />);
+    await settle();
+    expect(container.textContent).toBe('');
+  });
+
   it('a refused check says the session is gone, not "try again"', async () => {
     stub({ status: { birds: 401, members: 401 } });
     render(<Console {...handlers()} />);
@@ -147,7 +158,7 @@ describe('<NeedsYouCards />', () => {
   it('counts no money for a club that collects it outside the app', async () => {
     // Nothing is ever billed there, so every player would read as unpaid
     // (docs/plans/six-feathers-onboarding.md, found on the demo seed).
-    stub({ players: [{ paid: false }, { paid: false }], birds: { currentStock: 2, burnPerSession: 2 } });
+    stub({ session: BILLED, players: [{ paid: false }, { paid: false }], birds: { currentStock: 2, burnPerSession: 2 } });
     render(<Console {...handlers()} />);
     expect(await card(/Unpaid.*2/)).toBeDefined();
     act(() => announceClubRun(applyStyle('members_first')));

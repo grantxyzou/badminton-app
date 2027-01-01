@@ -39,7 +39,7 @@ function signedIn() {
   );
 }
 
-/** Admin signal fetches: 1 unpaid player, healthy birds, 0 dormant → 1 signal. */
+/** Admin signal fetches: 1 unpaid player on a sent bill, healthy birds, 0 dormant → 1 signal. */
 function mockAdminFetch(opts: { fail?: boolean } = {}) {
   global.fetch = (async (input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : (input as Request).url;
@@ -48,6 +48,10 @@ function mockAdminFetch(opts: { fail?: boolean } = {}) {
     }
     if (url.includes('/api/members/me')) {
       return new Response(JSON.stringify({ hasPin: true, createdAt: '2026-01-01' }), { status: 200 });
+    }
+    // The bill is sent: nobody counts as unpaid before it is (lib/useAdminNeedsYou.ts).
+    if (url.endsWith('/api/session')) {
+      return new Response(JSON.stringify({ datetime: '2999-01-07T20:00:00-08:00', signupOpen: true, settled: { costPerPerson: 1 } }), { status: 200 });
     }
     if (url.includes('/api/players')) {
       return new Response(JSON.stringify([{ name: 'Michael', paid: false }]), { status: 200 });

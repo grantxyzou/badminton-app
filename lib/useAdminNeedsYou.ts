@@ -76,7 +76,7 @@ export function benchSignals(rows: BenchRow[], today = todayIso()): { waiting: n
  * exactly the three the count is computed from.
  *
  * Signals, unchanged from the hero so the number means the same thing:
- *   - anyone unpaid in the active session
+ *   - anyone unpaid in the active session, once its bill is sent
  *   - a payment waiting in the Payments inbox (2027-01-01: an alert said "a
  *     payment needs a look" and the list here did not mention it)
  *   - bird stock at or under four sessions of burn
@@ -173,7 +173,11 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
       ]);
       if (cancelled) return;
 
-      const unpaid = moneyOff ? 0 : players && players.filter((p) => !p.removed && !p.waitlisted && p.paid !== true).length;
+      // Nobody is late before they are billed: everyone counted as unpaid from
+      // the moment they signed up, so the card stood most of the week (Grant,
+      // 2027-01-01: "wait for the bill"). `settled` IS the bill.
+      const billed = current && !!current.session?.settled;
+      const unpaid = moneyOff || billed === false ? 0 : billed && players && players.filter((p) => !p.removed && !p.waitlisted && p.paid !== true).length;
       // A club that keeps its money outside the app has no inbox row either.
       const inbox = moneyOff ? 0 : inboxCount;
 
