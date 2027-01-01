@@ -23,7 +23,7 @@ const EXPECTED: ReadonlyArray<{ file: string; route: string; persona: 'yes' | 'n
   { file: 'app/api/claude/route.ts', route: '/api/claude', persona: 'yes', why: 'the operator\'s prose: announcements, release notes' },
   { file: 'app/api/stats/insight/route.ts', route: '/api/stats/insight', persona: 'yes', why: 'member-facing weekly read on Stats' },
   { file: 'app/api/equipment/fit-verdict/route.ts', route: '/api/equipment/fit-verdict', persona: 'no', why: 'racket-fit verdict, flag-gated; worded by its own prompt, not the shared voice (recorded, not endorsed — see the governance plan)' },
-  { file: 'lib/assistant.ts', route: 'lib/assistant.ts', persona: 'no', why: 'the organiser\'s assistant, behind /api/admin/assist/*: one plain sentence to an admin, never a player, so the players\' voice does not apply' },
+  { file: 'lib/assistant.ts', route: 'lib/assistant.ts', persona: 'no', why: 'the organiser\'s assistant, behind /api/admin/assist/*: plain sentences to an admin. The one job a player reads, the nudge, passes the persona in from app/api/admin/assist/signups/route.ts' },
 ];
 
 const ROOT = process.cwd();

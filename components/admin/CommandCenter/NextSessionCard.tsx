@@ -11,6 +11,7 @@ import { useClubRun } from '@/lib/useClubRun';
 import { courtLine } from '@/lib/clubRun';
 import { membersFirstOpen, membersFirstUntil } from '@/lib/membersFirst';
 import { useOnline } from '@/lib/useOnline';
+import SignupAssist from './SignupAssist';
 import AddGuestSheet, { type GuestHost } from './AddGuestSheet';
 import type { SettledSnapshot, BirdUsage } from '@/lib/types';
 import { sessionCostTotals } from '@/lib/sessionCost';
@@ -518,6 +519,7 @@ export default function NextSessionCard({ refreshKey = 0, onEdit, onAdvance, onS
         </div>
         <Switch checked={open} onChange={() => void toggleSignup()} ariaLabel="Sign-ups open" disabled={togglingSignup} />
       </div>
+      <SignupAssist sessionId={session.id} open={open} />
 
       {windowEnd && (
         <div className="cc-mini-card flex flex-col gap-3 motion-fade" style={{ padding: 'var(--space-3) var(--space-4)' }}>

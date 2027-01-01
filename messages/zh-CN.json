@@ -1401,6 +1401,8 @@
     "stringingChangeTitle": "有改动需要确认",
     "stringingChangeBody": "{racket}有改动，请看一下。",
     "announcementTitle": "新公告",
+    "nudgeTitle": "这周还有位置",
+    "nudgeBodyEmpty": "可以在首页报名。",
     "announcementBodyEmpty": "请在首页查看。",
     "settleUpTitle": "该结账了",
     "settleUpBody": "{count, plural, other {你有 # 次活动需要结账。}}",
@@ -4163,6 +4165,7 @@
       "body": "{name} 的 {racket} 已经等了 {days} 天，还没人接。",
       "racket": "球拍"
     },
+    "nudge": {"title": "这周还有位置"},
     "reminder": {
       "title": "该结账了",
       "bodyMany": "你有几次活动还没结账。",

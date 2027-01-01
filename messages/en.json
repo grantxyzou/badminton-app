@@ -1401,6 +1401,8 @@
     "stringingChangeTitle": "A change to confirm",
     "stringingChangeBody": "Something changed on {racket}. Have a look.",
     "announcementTitle": "New announcement",
+    "nudgeTitle": "Room for you this week",
+    "nudgeBodyEmpty": "Sign-ups are open on Home.",
     "announcementBodyEmpty": "Read it on Home.",
     "settleUpTitle": "Time to settle up",
     "settleUpBody": "{count, plural, one {You've got a session to settle up.} other {You've got # sessions to settle up.}}",
@@ -4175,6 +4177,7 @@
       "body": "{name}'s {racket} has waited {days} days for a stringer.",
       "racket": "racket"
     },
+    "nudge": {"title": "Room for you this week"},
     "reminder": {
       "title": "Time to settle up",
       "bodyMany": "You’ve got a couple of sessions to settle up.",

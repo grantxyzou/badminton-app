@@ -12,6 +12,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 - **The next session starts filled in** (`docs/plans/organiser-assistant.md`). The form opens on the same weekday next week, skipping your weeks off, and the end and deadline follow the date you pick.
 - **It may suggest a court more or fewer,** with the reason, when people were left waiting at two of the last three sessions or all three would have fitted on one less. Nothing changes until you tap it.
+- **When to open sign-ups,** under the switch: the day and hour you usually open, or a day earlier after two sessions with spots left, and why. You still flip the switch.
+- **Nudge the regulars who are missing.** A day after sign-ups open, it lists people who usually play and are not on the list, with a message to read, change and send. Once per session, never at night, and never to someone who cancelled.
 - **The week in one line,** over the "Needs you" cards, when two or more things meet: "Thursday is full and you have 2 tubes left."
 - **Written by AI from counts only.** It is sent no names and no typed text, every number in its sentence has to be one the app gave it, and with no answer both screens work as before.
 
