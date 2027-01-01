@@ -313,6 +313,11 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
         <NeedsYouCards
           signals={signals}
           onRetry={() => setLocalRefresh((n) => n + 1)}
+          onCreateSession={() => setView('advance')}
+          onOpenSession={() => {
+            setWeekView('session');
+            requestAnimationFrame(() => document.getElementById('cc-session')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+          }}
           onOpenInbox={() => setView('etransfers')}
           onOpenPayments={() => {
             setWeekView('payments');
@@ -352,7 +357,7 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
           </div>
         )}
       </div>
-      <div hidden={weekView !== 'session'}>
+      <div id="cc-session" hidden={weekView !== 'session'} style={{ scrollMarginTop: 'var(--space-9)' }}>
       <RevealSlot placeholder={<CardSkeleton height={CONSOLE_HEIGHTS.nextSession} />}>
       <NextSessionCard
         refreshKey={composedRefresh}

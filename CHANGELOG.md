@@ -12,6 +12,8 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 - **One set of cards at the top of Admin, and only for things to act on** (`docs/plans/attention-cards.md`): payments to look at, players who have not paid, shuttles to reorder, the stringing bench, dormant members. The always-there "At a glance" tiles and the "Needs you" list under them are gone; they said "Birds 2" and "Birds: reorder now" on the same screen.
 - **A quiet week shows nothing there,** heading included. If a check failed, the cards that did load stay, with one line under them: "Couldn't check everything. Try again".
+- **The week has a card too, one at a time:** sign-ups still closed past the time you opened them last week, few signed up with a day or less to the deadline, or no next session the day after playing. Weeks on the skip list stay quiet, and so do sign-ups you opened and closed again.
+- **"Unpaid" waits for the bill.** It counted everyone from the moment they signed up; now it starts when you finalize the cost.
 - **Birds and Roster are menu rows,** under Club and People, with the numbers their tiles showed.
 
 ## Organisers are told what needs them (2027-01-01)

@@ -304,13 +304,15 @@ export default function NextSessionCard({ refreshKey = 0, onEdit, onAdvance, onS
         body: JSON.stringify({ signupOpen: next }),
       });
       if (!res.ok) throw new Error(String(res.status));
+      // The "Sign-ups closed" card at the top of Admin goes with the switch.
+      onChanged?.();
     } catch {
       setSession((s) => (s ? { ...s, signupOpen: !next } : s));
       setSettleError("Couldn't update sign-ups. Try again.");
     } finally {
       setTogglingSignup(false);
     }
-  }, [session, togglingSignup]);
+  }, [session, togglingSignup, onChanged]);
 
   useEffect(() => { void load(); }, [load, refreshKey]);
 
