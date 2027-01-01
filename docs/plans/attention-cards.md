@@ -1,10 +1,10 @@
 # Attention cards
 
 **Track:** admin cost-automation (North Star). Admin opens on what needs the organiser, so running the club takes less looking.
-**Status:** in-flight (steps 1 and 2 built 2027-01-01)
+**Status:** in-flight (steps 1 and 2 built 2027-01-01; step 3's sentence built in [organiser-assistant.md](organiser-assistant.md))
 **Review on:** 2027-02-05 — is the top of Admin quiet when nothing is wrong? Is step 3 still wanted?
 
-> **Do not start step 3 (the AI) without Grant's explicit go-ahead.** It is a Level 2 item of [in-app-agent.md](in-app-agent.md).
+> Grant gave step 3 its go-ahead on 2027-01-01 as job 4 of [organiser-assistant.md](organiser-assistant.md): the sentence that joins cards. The AI ordering or wording the cards themselves is NOT part of that.
 
 ## Problem
 

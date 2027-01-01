@@ -31,3 +31,11 @@ export const PROSE_MODEL = 'claude-sonnet-5';
  * better judgment on what is worth saying. Rationale in the route's own docstring.
  */
 export const INSIGHT_MODEL = 'claude-sonnet-4-6';
+
+/**
+ * The organiser's assistant (`lib/assistant.ts`): weighs a few facts about the
+ * club and words one sentence. A handful of short calls a week, so the better
+ * judge costs cents. This model keeps requests for 30 days, which is one more
+ * reason its facts carry no names (docs/plans/organiser-assistant.md).
+ */
+export const ASSISTANT_MODEL = 'claude-opus-5-6';

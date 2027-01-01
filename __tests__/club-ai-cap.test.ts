@@ -22,8 +22,8 @@ describe('the allowance', () => {
     expect(takeClubAiCall('club-b', 'insight')).toBe(true);
   });
 
-  it('carries the numbers Grant set (2026-11-16)', () => {
-    expect(CLUB_AI_DAILY).toEqual({ insight: 100, fitVerdict: 100 });
+  it('carries the numbers Grant set (2026-11-16), and the assistant\'s own (2027-01-01)', () => {
+    expect(CLUB_AI_DAILY).toEqual({ insight: 100, fitVerdict: 100, assistant: 20 });
     expect(PERSON_AI_DAILY).toEqual({ insight: 5, fitVerdict: 10 });
     // The writing helper is the operator's alone, and the stocktake scans
     // barcodes with no model call: no club allowance exists for either.

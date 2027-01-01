@@ -1,11 +1,15 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import AIBadge from '@/components/primitives/AIBadge';
 import ProfileEyebrow from '@/components/primitives/ProfileEyebrow';
 import { StateLink } from '@/components/primitives/StateCard';
 import { useRevealReady } from '@/components/primitives/Reveal';
 import type { AdminNeedsYou } from '@/lib/useAdminNeedsYou';
 import type { WeekSignal } from '@/lib/weekSignal';
+import { weekFacts } from '@/lib/weekLine';
+
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 /**
  * THE TOP OF ADMIN: one card per thing that needs somebody, and no card for a
@@ -62,6 +66,30 @@ function weekCard(week: WeekSignal): Omit<Card, 'onClick'> {
   }
 }
 
+/**
+ * The cards in one sentence, written by the assistant
+ * (docs/plans/organiser-assistant.md). `undefined` while it is being asked,
+ * `null` when there is none: no facts worth joining, or no answer. An extra
+ * over the cards, which stand without it, so a failure says nothing.
+ */
+function useWeekLine(signals: AdminNeedsYou): string | null | undefined {
+  const facts = weekFacts(signals);
+  const ask = facts && JSON.stringify(facts);
+  const [got, setGot] = useState<{ ask: string; line: string | null } | null>(null);
+  useEffect(() => {
+    if (!ask) return;
+    let cancelled = false;
+    fetch(`${BASE}/api/admin/assist/week?facts=${encodeURIComponent(ask)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { line?: unknown } | null) => (typeof d?.line === 'string' ? d.line : null))
+      .catch(() => null)
+      .then((line) => { if (!cancelled) setGot({ ask, line }); });
+    return () => { cancelled = true; };
+  }, [ask]);
+  if (!ask) return null;
+  return got?.ask === ask ? got.line : undefined;
+}
+
 export default function NeedsYouCards({
   signals,
   onRetry,
@@ -83,6 +111,7 @@ export default function NeedsYouCards({
   onOpenBench: () => void;
   onOpenDormant: () => void;
 }) {
+  const line = useWeekLine(signals);
   const { breakdown, stringing, incomplete, refused } = signals;
   const { inbox = null, unpaid = null, birds = null, dormant = null, week = null } = breakdown ?? {};
   const cards: Card[] = [];
@@ -117,8 +146,13 @@ export default function NeedsYouCards({
           generated" (the owner's call, recorded in `AIBadge`). */}
       <div className="flex items-baseline gap-2">
         <ProfileEyebrow>Needs you</ProfileEyebrow>
-        {cards.length > 0 && <AIBadge label="Picked out by the app">AI</AIBadge>}
+        {cards.length > 0 && <AIBadge label={line ? 'Cards picked out by the app, summary written by AI' : 'Picked out by the app'}>AI</AIBadge>}
       </div>
+      {line !== null && (
+        <p className="fs-md" style={{ margin: '0 var(--space-1)', color: 'var(--text-primary)' }}>
+          {line ?? <span className="shimmer-line" aria-hidden="true" style={{ display: 'inline-block', width: '70%', height: '1em', verticalAlign: 'middle' }} />}
+        </p>
+      )}
       {cards.length > 0 && (
         <div className="cc-dgrid">
           {cards.map((c) => (

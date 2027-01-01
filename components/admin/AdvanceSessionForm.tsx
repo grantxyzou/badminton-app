@@ -14,6 +14,8 @@ import ErrorState from '../primitives/ErrorState';
 import { BottomSheet, BottomSheetHeader, BottomSheetBody, BottomSheetFooter } from '../BottomSheet';
 import { StateLink } from '@/components/primitives/StateCard';
 import { withClubTz, clubWallClock } from '@/lib/fmt';
+import AIBadge from '../primitives/AIBadge';
+import { addDays, nextDates } from '@/lib/nextSession';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
@@ -31,11 +33,16 @@ interface Props {
 }
 
 export default function AdvanceSessionForm({ onBack }: Props) {
-  const [date, setDate] = useState('');
+  /* The dates are drafted from the last session (lib/nextSession.ts). `null` =
+     not touched, so the draft stands; the end and the deadline follow the date
+     until they are touched too. */
+  const [last, setLast] = useState<Session | null>(null);
+  const [openedAt] = useState(() => Date.now());
+  const [dateEdit, setDate] = useState<string | null>(null);
   const [time, setTime] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [endDateEdit, setEndDate] = useState<string | null>(null);
   const [endTime, setEndTime] = useState('');
-  const [deadlineDate, setDeadlineDate] = useState('');
+  const [deadlineDateEdit, setDeadlineDate] = useState<string | null>(null);
   const [deadlineTime, setDeadlineTime] = useState('');
   /* null = the field is empty, not zero. These used to coerce with
      `parseInt(...) || 0`, so backspacing the last digit showed a 0 you then had
@@ -81,6 +88,7 @@ export default function AdvanceSessionForm({ onBack }: Props) {
         setPrefillFailed(false);
         setFirstSession(data === null);
         if (data === null) return;
+        setLast(data);
         // On the club's clock, as every other screen shows it — not the
         // stored string's own digits, which are in whatever zone wrote it.
         setTime(clubWallClock(data.datetime).time);
@@ -164,6 +172,27 @@ export default function AdvanceSessionForm({ onBack }: Props) {
       .catch(() => { if (!cancelled) setSkipCheckFailed(true); });
     return () => { cancelled = true; };
   }, [skipAttempt]);
+
+  // Held until the weeks off are read (or could not be: the form says so).
+  const drafted = useMemo(
+    () => (last && (run || skipCheckFailed) ? nextDates(last, skipDates, openedAt) : null),
+    [last, run, skipCheckFailed, skipDates, openedAt],
+  );
+  const date = dateEdit ?? drafted?.date ?? '';
+  const follow = (offset: number | null | undefined) => (date && typeof offset === 'number' ? addDays(date, offset) : '');
+  const endDate = endDateEdit ?? follow(drafted?.endOffset);
+  const deadlineDate = deadlineDateEdit ?? follow(drafted?.deadlineOffset);
+
+  // Best-effort, like the chips: the form is whole without it.
+  const [suggestion, setSuggestion] = useState<{ courts: number; maxPlayers: number; reason: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${BASE}/api/admin/assist/next-session`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { suggestion?: typeof suggestion } | null) => { if (!cancelled) setSuggestion(d?.suggestion ?? null); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   async function handleAdvance(e: React.FormEvent) {
     e.preventDefault();
@@ -359,6 +388,11 @@ export default function AdvanceSessionForm({ onBack }: Props) {
                 <input id="advance-start-time" aria-label="Start time" name="startTime" type="time" value={time} onChange={e => setTime(e.target.value)} style={{ height: '42px' }} />
               </div>
             </div>
+            {drafted && dateEdit === null && (
+              <p className="fs-xs" style={{ margin: 'var(--space-1) 0 0', color: 'var(--text-muted)' }}>
+                Filled in from your last session. Check it before you create.
+              </p>
+            )}
             {skipCheckFailed && (
               // data-tone gives the inline link the same amber ink as the note.
               <p className="fs-sm" role="status" data-tone="warn" style={{ margin: 'var(--space-2) 0 0', color: 'var(--tone-ink)' }}>
@@ -414,6 +448,22 @@ export default function AdvanceSessionForm({ onBack }: Props) {
               <input id="advance-max-players" aria-label="Max players" name="maxPlayers" type="number" min={1} max={100} value={maxPlayers ?? ''} onChange={e => setMaxPlayers(e.target.value === '' ? null : parseInt(e.target.value, 10))} />
             </Label>
           </div>
+
+          {suggestion && suggestion.courts !== courts && !success && (
+            <div className="flex flex-col gap-2 rounded-xl p-3" style={{ background: 'var(--inner-card-bg)' }}>
+              <div className="flex items-start gap-2">
+                <AIBadge label="Suggested by AI">AI</AIBadge>
+                <p className="fs-sm flex-1 min-w-0" style={{ color: 'var(--text-primary)' }}>{suggestion.reason}</p>
+              </div>
+              <button
+                type="button"
+                className="cc-btn cc-btn-secondary"
+                onClick={() => { setCourts(suggestion.courts); setMaxPlayers(suggestion.maxPlayers); }}
+              >
+                Use {suggestion.courts} {suggestion.courts === 1 ? 'court' : 'courts'}, {suggestion.maxPlayers} players
+              </button>
+            </div>
+          )}
 
           <Label text="Cost per court">
             <div className="relative">
