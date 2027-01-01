@@ -144,7 +144,8 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
     // The count form: the full inbox also reads every member's balance for its
     // previews, which this row never shows (2026-10-25: the slowest request on
     // a first open of Admin).
-    fetch(`${BASE}/api/admin/payments?count=1`, { cache: 'no-store' })
+    // Shared with Needs you, which counts the same queue (lib/sharedRead.ts).
+    sharedFetch('/api/admin/payments?count=1')
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { configured?: boolean; waiting?: number } | null) => {
         if (!cancelled && d && typeof d.configured === 'boolean' && typeof d.waiting === 'number') {
@@ -346,6 +347,7 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
             setWeekView('payments');
             requestAnimationFrame(() => document.getElementById('cc-payments')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
           }}
+          onOpenInbox={() => setView('etransfers')}
           onOpenBirds={() => setView('birds')}
           onOpenDormant={() => (onOpenDormant ? onOpenDormant() : setView('members'))}
           onOpenBench={() => setView('stringing')}

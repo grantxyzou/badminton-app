@@ -1408,6 +1408,7 @@
     "memberJoinedBody": "{name} 加入了{club}。下次打球时打个招呼吧。",
     "memberJoinedBodyNoClub": "{name} 加入了。下次打球时打个招呼吧。",
     "someoneNew": "新成员",
+    "organiserAlert": "组织者",
     "paymentReviewTitle": "有一笔付款需要处理",
     "paymentReviewBody": "它在付款收件箱里等你。",
     "shuttlesLowTitle": "羽毛球快用完了",

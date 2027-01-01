@@ -15,7 +15,8 @@ export const LANDING_PARAMS = ['authError', 'verified', 'signedIn', 'authFlow', 
  * Read by a shell, and NOT a landing: a deep link into a tab is still a launch,
  * and the rest only ever ride along with a parameter above. `view` and `embed`
  * ride with `tab=profile` (docs/plans/ios-web-cohesion.md): a deep link into one
- * Profile page, which the iPhone app opens in a sheet. The app turns the launch
+ * Profile page, which the iPhone app opens in a sheet (and `view` with `tab=admin`:
+ * the page an organiser alert opens, lib/adminView.ts). The app turns the launch
  * shot off itself, so they need not.
  */
 export const NOT_LANDING_PARAMS = ['tab', 'intent', 'email', 'provider', 'game', 'view', 'embed'] as const;

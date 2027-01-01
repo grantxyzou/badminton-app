@@ -35,6 +35,9 @@ export interface NavigateDetail {
   /** The `?game=` value a score widget's Save game carries, unvalidated
    *  (`parseGameParam` validates), or null. */
   game: string | null;
+  /** The `?view=` value an organiser alert carries beside `tab=admin`,
+   *  unvalidated (`adminViewFromParam` validates), or null. */
+  view: string | null;
 }
 
 export function routeInApp(url: string): boolean {
@@ -51,7 +54,7 @@ export function routeInApp(url: string): boolean {
   if (u.pathname !== `${BASE}/` && u.pathname !== BASE) return false;
   window.dispatchEvent(
     new CustomEvent<NavigateDetail>(NAVIGATE_EVENT, {
-      detail: { tab: u.searchParams.get('tab'), game: u.searchParams.get('game') },
+      detail: { tab: u.searchParams.get('tab'), game: u.searchParams.get('game'), view: u.searchParams.get('view') },
     }),
   );
   return true;
@@ -69,7 +72,7 @@ export function useInAppNavigation(onNavigate: (detail: NavigateDetail) => void)
   }, [onNavigate]);
 
   useEffect(() => {
-    const onEvent = (e: Event) => ref.current((e as CustomEvent<NavigateDetail>).detail ?? { tab: null, game: null });
+    const onEvent = (e: Event) => ref.current((e as CustomEvent<NavigateDetail>).detail ?? { tab: null, game: null, view: null });
     const onMessage = (e: MessageEvent) => {
       const data = e.data as { type?: unknown; url?: unknown } | null;
       if (data?.type === SW_NAVIGATE_MESSAGE && typeof data.url === 'string') routeInApp(data.url);

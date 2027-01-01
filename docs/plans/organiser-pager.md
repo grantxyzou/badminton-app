@@ -77,6 +77,7 @@ Before slice 2:
 - **2027-01-01: no push outside 10 a.m. to 8 p.m. Vancouver**, the payments run's window. A payment that lands at night still writes its notice; the shuttle check waits for the next daytime tick.
 - **2027-01-01: the stamp is written before the send**, the tick's rule: a crash can miss an alert and cannot double one.
 - **2027-01-01: a credit un-tick files a review row and sends no alert.** The organiser who un-ticked it is the one who made the row.
+- **2027-01-01: an alert is marked as one** (Grant: "identify notifications send by alert differently than regular notification"). The push title starts "Organiser:", and its row on the Notifications page carries the Organiser pill and icon tone. Each alert opens the page that deals with it (`lib/adminView.ts`), not the top of Admin, and a waiting payment is now one of the things "Needs you" counts.
 - **2026-12-31: this is not a Level of [in-app-agent.md](in-app-agent.md).** The first version claimed it was. That plan's levels are a tool layer, work that arrives as ordinary app UI, and generated screens; a rule-based push is none of them. The two plans share only the brief that chat is out.
 - **2026-12-31: the Heyo club widget was dropped.** The first version proposed one without noticing the app already ships a home-screen widget.
 
@@ -89,5 +90,5 @@ Slice 1 (2027-01-01):
 | The two alerts, their stamp doc and the flag read | `lib/organiserAlerts.ts` |
 | Payment in review | called from `POST /api/payments/etransfer` (a new, unmatched row) and `fileCardReview` in `lib/cardPay.ts` (a newly filed Stripe outcome) |
 | Shuttles low | the `shuttleAlert` job on the hourly tick (`lib/tick.ts`), reading `lib/birdStock.ts` and `lib/birdRunway.ts` |
-| The notices | `payment_review` and `shuttles_low` in `lib/notices.ts`, drawn by `components/NotificationsPage.tsx`; a tap opens Admin |
+| The notices | `payment_review` and `shuttles_low` in `lib/notices.ts`, drawn by `components/NotificationsPage.tsx`; a tap opens the Payments inbox or Birds (`lib/adminView.ts`) |
 | Tests | `__tests__/organiser-alerts.test.ts` |

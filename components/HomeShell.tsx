@@ -44,11 +44,12 @@ import { resetSharedReads, sharedFetch, watchWrites } from '@/lib/sharedRead';
 // (lib/sharedRead.ts, `SETTLED_SHARE_MS`). Module level, not an effect: the
 // tabs' own effects run before the shell's, and their reads must be counted.
 if (typeof window !== 'undefined') watchWrites();
-import { useInAppNavigation } from '@/lib/inAppNavigate';
+import { useInAppNavigation, type NavigateDetail } from '@/lib/inAppNavigate';
 import { useAppShortcuts } from '@/lib/appShortcuts';
 import { useWidgetBridge } from '@/lib/widgetBridge';
 import { requestGameLog } from '@/lib/gameIntent';
 import { profileViewFromParam, requestProfileView } from '@/lib/profileView';
+import { adminViewFromParam, requestAdminView, type AdminLandingView } from '@/lib/adminView';
 import { markEmbeddedPage } from '@/lib/embeddedPage';
 import { parseGameParam } from '@/lib/scoreRules';
 import { useEverOpened } from '@/lib/useEverOpened';
@@ -489,6 +490,11 @@ export default function HomeShell({ initialAnnouncement, authProviders = [], mem
         if (view) requestProfileView(view);
         markEmbeddedPage(params.get('embed'));
       }
+      // `?tab=admin&view=etransfers`: an organiser alert's tap (lib/organiserAlerts.ts).
+      if (tabParam === 'admin') {
+        const view = adminViewFromParam(params.get('view'));
+        if (view) requestAdminView(view);
+      }
       setActiveTab(tabParam);
       // Strip the param after applying so it doesn't linger in the URL the iOS
       // PWA restores on cold start (which would then override the Home default).
@@ -583,9 +589,15 @@ export default function HomeShell({ initialAnnouncement, authProviders = [], mem
   }, [noticesOpen]);
   const openNotices = useCallback(() => setNoticesOpen(true), []);
   const closeNotices = useCallback(() => setNoticesOpen(false), []);
-  const goFromNotice = useCallback((tab: NoticeTab) => {
+  const goFromNotice = useCallback((tab: NoticeTab, view?: AdminLandingView) => {
     setNoticesOpen(false);
     setActiveTab(tab);
+    // An alert opens its own page. Admin is kept once visited, so it is
+    // remounted to read the marker, as a tapped push does below.
+    if (view) {
+      requestAdminView(view);
+      setTabNonce((n) => ({ ...n, [tab]: (n[tab] ?? 0) + 1 }));
+    }
   }, []);
   const changeTab = useCallback((tab: Tab) => {
     setNoticesOpen(false);
@@ -917,12 +929,14 @@ export default function HomeShell({ initialAnnouncement, authProviders = [], mem
   // open" is only worth landing on if the card shows that it is. The admin tab
   // is not special-cased: a non-admin asking for it meets the same bounce a
   // `?tab=admin` landing does.
-  useInAppNavigation(useCallback(({ tab, game }: { tab: string | null; game: string | null }) => {
+  useInAppNavigation(useCallback(({ tab, game, view }: NavigateDetail) => {
     const next: Tab = toTab(tab) ?? 'home';
     // The score widget's Save game while the app is already open: park the
     // score first, then remount Stats below so the card finds it on arrival.
     const score = parseGameParam(game);
     if (score && next === 'skills') requestGameLog(score);
+    const page = adminViewFromParam(view);
+    if (page && next === 'admin') requestAdminView(page);
     resetSharedReads();
     setActiveTab(next);
     setTabNonce((n) => ({ ...n, [next]: (n[next] ?? 0) + 1 }));

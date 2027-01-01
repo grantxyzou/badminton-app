@@ -4,6 +4,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import AdminDashboard from '@/components/admin/AdminDashboard';
+import { adminViewFromParam, requestAdminView, takeAdminView } from '@/lib/adminView';
 import enMessages from '../../messages/en.json';
 
 /**
@@ -32,6 +33,21 @@ describe('the admin page survives a refresh', () => {
     sessionStorage.setItem('badminton_admin_view', 'skip-dates');
     wrap();
     expect(await screen.findByRole('heading', { name: 'Skip dates' })).toBeDefined();
+  });
+
+  it('opens the page a tapped alert asked for, over the one left open, once', async () => {
+    sessionStorage.setItem('badminton_admin_view', 'skip-dates');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 503 })));
+    requestAdminView('etransfers');
+    wrap();
+    expect(await screen.findByRole('heading', { name: 'E-transfers' })).toBeDefined();
+    expect(takeAdminView()).toBeNull();
+  });
+
+  it('an alert can only open a page on its list', () => {
+    expect(adminViewFromParam('birds')).toBe('birds');
+    expect(adminViewFromParam('advance')).toBeNull();
+    expect(adminViewFromParam(null)).toBeNull();
   });
 
   it('ignores a page that cannot stand alone', async () => {

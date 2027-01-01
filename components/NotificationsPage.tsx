@@ -6,6 +6,7 @@ import TopBar from '@/components/primitives/TopBar';
 import CardSkeleton from '@/components/primitives/CardSkeleton';
 import ErrorState from '@/components/primitives/ErrorState';
 import EmptyState from '@/components/primitives/EmptyState';
+import StatusBadge from '@/components/primitives/StatusBadge';
 import CardHeader from '@/components/primitives/CardHeader';
 import { NOTICES_LIST_H } from '@/components/TabFallbacks';
 import PushSettings from './PushSettings';
@@ -15,6 +16,7 @@ import { registerOpenSheet } from '@/lib/sheetStack';
 import { useOnline } from '@/lib/useOnline';
 import { usePaneMode } from '@/lib/paneMode';
 import { getNotices, markNoticesSeen, refreshNotices, useNotices, type Notice } from '@/lib/useNotices';
+import { ORGANISER_ALERT_VIEW, type AdminLandingView, type OrganiserAlertType } from '@/lib/adminView';
 import type { UsePushResult } from '@/lib/usePush';
 
 /** Where a notice's tap goes. Everything but the bench and the organiser alerts is about Home's week or balance. */
@@ -22,7 +24,8 @@ export type NoticeTab = 'home' | 'stringing' | 'admin';
 
 interface Props {
   onBack: () => void;
-  onNavigate: (tab: NoticeTab) => void;
+  /** `view`: the page of Admin an organiser alert opens. */
+  onNavigate: (tab: NoticeTab, view?: AdminLandingView) => void;
   /** Owned by HomeShell, shared with Profile's Notifications row. */
   push: UsePushResult;
   isAdmin: boolean;
@@ -52,7 +55,6 @@ const LIST_SKELETON_H = NOTICES_LIST_H;
 const GROUP_STAGGER_MS = 40;
 
 function tabOf(n: Notice): NoticeTab {
-  if (n.type === 'payment_review' || n.type === 'shuttles_low') return 'admin';
   return n.type === 'stringing' || n.type === 'stringing_change' ? 'stringing' : 'home';
 }
 
@@ -165,11 +167,15 @@ export default function NotificationsPage({ onBack, onNavigate, push, isAdmin, m
   }
 
   function row(n: Notice) {
+    // An organiser alert is something to do for the club, not news about the
+    // reader's own week, so its row is marked and opens the page that fixes it.
+    const view = n.type in ORGANISER_ALERT_VIEW ? ORGANISER_ALERT_VIEW[n.type as OrganiserAlertType] : undefined;
     return (
       <li key={n.id}>
-        <button type="button" className="notice-row" onClick={() => onNavigate(tabOf(n))}>
+        <button type="button" className={view ? 'notice-row notice-row--alert' : 'notice-row'} onClick={() => (view ? onNavigate('admin', view) : onNavigate(tabOf(n)))}>
           <span className="material-icons icon-md notice-row-icon" aria-hidden>{ICONS[n.type]}</span>
           <span className="notice-row-text">
+            {view && <span><StatusBadge variant="state" tone="admin">{t('organiserAlert')}</StatusBadge></span>}
             <span className="notice-row-title fs-md">{title(n)}</span>
             <span className="notice-row-body fs-sm">{body(n)}</span>
             <span className="notice-row-time fs-xs">{format.relativeTime(new Date(n.at), now)}</span>

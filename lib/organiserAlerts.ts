@@ -20,12 +20,13 @@
  *
  * Off unless `NEXT_PUBLIC_FLAG_ORGANISER_ALERTS` is on, read here, on the server.
  */
+import { ORGANISER_ALERT_VIEW, type OrganiserAlertType } from './adminView';
 import { ensureContainer } from './cosmos';
 import { groupDocId, groupScope } from './groupScope';
 import { isFlagOn } from './flags';
 import { listOrganisers, readGroup } from './groups';
 import { sendPushToMembers, type PushPayload } from './push';
-import { recordNotices, type NoticeType } from './notices';
+import { recordNotices } from './notices';
 import { readBirdStock } from './birdStock';
 import { birdReorder } from './birdRunway';
 import { isDaytime } from './paymentsDaily';
@@ -80,9 +81,14 @@ async function claim(groupId: string, next: (doc: OrganiserAlertsDoc) => Organis
   }
 }
 
+/** What marks an alert as one on a lock screen, where a member's own pushes
+ *  ("Sign-ups are open") arrive under the same app name. The Notifications page
+ *  marks the same rows with an Organiser pill. */
+const ALERT_PREFIX = 'Organiser: ';
+
 async function tellOrganisers(
   groupId: string,
-  type: Extract<NoticeType, 'payment_review' | 'shuttles_low'>,
+  type: OrganiserAlertType,
   payload: (club: string) => PushPayload,
   now: number,
 ): Promise<number> {
@@ -91,7 +97,12 @@ async function tellOrganisers(
   if (ids.length === 0) return 0;
   await recordNotices(groupId, ids, { type });
   if (isDaytime(now)) {
-    await sendPushToMembers(ids, { ...payload(group?.name?.trim() || 'your club'), url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/?tab=admin` });
+    const p = payload(group?.name?.trim() || 'your club');
+    await sendPushToMembers(ids, {
+      ...p,
+      title: `${ALERT_PREFIX}${p.title}`,
+      url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/?tab=admin&view=${ORGANISER_ALERT_VIEW[type]}`,
+    });
   }
   return ids.length;
 }
