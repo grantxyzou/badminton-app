@@ -8,6 +8,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 ---
 
+## Organisers are told what needs them (2027-01-01)
+
+- **A payment that needs a look reaches the club's organisers** (`docs/plans/organiser-pager.md`, slice 1; `NEXT_PUBLIC_FLAG_ORGANISER_ALERTS`, `'false'` is the whole rollback). An e-transfer nobody could match, or a card refund or dispute the app could not apply, used to wait in the Payments inbox until someone opened it. It now sends a push and a line on the Notifications page, at most one an hour per club, naming no person and no amount.
+- **So do shuttles running low.** When a club falls under two weeks of shuttles at its recent pace, its organisers are told once, and again only after the stock has been back above that line. Checked on the hourly tick.
+- **No push at night.** Both wait for 10 a.m. to 8 p.m. Vancouver; a payment that lands outside those hours still shows on the Notifications page.
+
 ## BPM Replay (2026-12-06)
 
 - **Every member's year on court, as a story of screens** (`docs/plans/season-wrapped.md`). Switched on in production the same day (`NEXT_PUBLIC_FLAG_REPLAY`; `'false'` is the whole rollback). In December and January a "Your year on court is ready" card takes the level card's place on Home; tapping it plays the member's year: hours on court as flights from Vancouver to New York, their two regulars (only people who chose to be named), their racket card from a sealed pack, the club's season in shuttles with their own share in gold, their court from their skill check-ins, and a score sheet they can share. Nothing on any screen is money, and nothing counts what a member did not do.

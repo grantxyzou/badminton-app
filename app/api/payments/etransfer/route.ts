@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { groupForPaymentsKey, ingestEmail } from '@/lib/paymentsInbox';
+import { alertPaymentReview } from '@/lib/organiserAlerts';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +60,8 @@ export async function POST(req: NextRequest) {
       to: to ?? undefined,
       owner: owner ?? undefined,
     });
+    // A new row nobody could match: tell the organisers. Best-effort, never throws.
+    if (result.status === 'review' && !result.duplicate) await alertPaymentReview(groupId);
     return NextResponse.json({ ok: true, status: result.status, duplicate: result.duplicate });
   } catch (err) {
     console.error('POST /api/payments/etransfer failed', err);

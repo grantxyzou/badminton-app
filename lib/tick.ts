@@ -24,6 +24,7 @@ import { runStringingNudges } from './stringingNudge';
 import { runInvoiceReminders } from './stringingInvoiceRemind';
 import { sweepStrayAccounts } from './strayAccounts';
 import { runPaymentsDaily } from './paymentsDaily';
+import { runShuttleAlert } from './organiserAlerts';
 
 export const CRON_KEY_HEADER = 'x-cron-key';
 
@@ -52,6 +53,7 @@ export const TICK_JOBS: TickJob[] = [
   { name: 'stringingNudge', run: runStringingNudges },
   { name: 'stringingInvoiceRemind', run: runInvoiceReminders },
   { name: 'paymentsDaily', run: runPaymentsDaily },
+  { name: 'shuttleAlert', run: runShuttleAlert },
 ];
 
 /**
