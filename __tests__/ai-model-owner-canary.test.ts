@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROSE_MODEL, INSIGHT_MODEL } from '@/lib/aiModels';
+import { PROSE_MODEL, INSIGHT_MODEL, ASSISTANT_MODEL } from '@/lib/aiModels';
 
 /**
  * Model-ID owner canary — an Anthropic model ID appears in exactly ONE file.
@@ -66,7 +66,7 @@ describe('AI model-ID owner canary', () => {
 
   it('the owner actually exports usable IDs', () => {
     // Without this, emptying the module would satisfy the scan above perfectly.
-    for (const [name, id] of [['PROSE_MODEL', PROSE_MODEL], ['INSIGHT_MODEL', INSIGHT_MODEL]]) {
+    for (const [name, id] of [['PROSE_MODEL', PROSE_MODEL], ['INSIGHT_MODEL', INSIGHT_MODEL], ['ASSISTANT_MODEL', ASSISTANT_MODEL]]) {
       expect(id, name).toMatch(MODEL_ID);
     }
   });

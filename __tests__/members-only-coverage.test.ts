@@ -95,6 +95,9 @@ const ROUTES: Record<string, Entry> = {
 
   // ── Already refused to a signed-out caller ───────────────────────────────
   'admin/access-requests': admin(),
+  // The organiser's assistant (docs/plans/organiser-assistant.md): counts only, and it spends the AI allowance.
+  'admin/assist/next-session': admin('isAdminAuthedWithMember'),
+  'admin/assist/week': admin('isAdminAuthedWithMember'),
   'admin/anomalies': admin('isAdminAuthedWithMember'),
   'admin/fit-preview': admin(),
   'admin/catalog-gaps': admin(),

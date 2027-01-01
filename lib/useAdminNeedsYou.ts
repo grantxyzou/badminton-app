@@ -8,6 +8,8 @@ import { isDormant, type DormantInput } from '@/lib/dormant';
 import { dueFor, todayIso } from '@/lib/stringingDue';
 import { useClubRun } from '@/lib/useClubRun';
 import { sessionIsOver, weekSignal, type WeekSignal } from '@/lib/weekSignal';
+import { clubWallClock } from '@/lib/fmt';
+import { weekdayOf } from '@/lib/weekLine';
 import type { Session } from '@/lib/types';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -41,6 +43,8 @@ export interface AdminNeedsYou {
     roster: { active: number; total: number } | null;
     /** The week's one chore (lib/weekSignal.ts); `null` also when there is none. */
     week: WeekSignal | null;
+    /** How full the session to come is; `null` once it is over, or unread. */
+    crowd: { weekday: string; signedUp: number; spots: number; waiting: number } | null;
   } | null;
   /** Some check failed, so an empty top of Admin would be a lie. */
   incomplete: boolean;
@@ -197,6 +201,17 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
       const found = current && weekSignal(current.session, players ?? [], current.skipDates, Date.now());
       const week = found?.kind === 'few' && players === null ? null : found;
 
+      const next = current?.session;
+      const live = players?.filter((p) => !p.removed);
+      const crowd = live && next?.datetime && !sessionIsOver(next, Date.now())
+        ? {
+            weekday: weekdayOf(clubWallClock(next.datetime).date),
+            signedUp: live.filter((p) => !p.waitlisted).length,
+            spots: next.maxPlayers ?? 0,
+            waiting: live.filter((p) => p.waitlisted).length,
+          }
+        : null;
+
       const signals = Array.isArray(bench) && !benchOff ? benchSignals(bench) : null;
       setStringing(signals);
       setBreakdown({
@@ -206,6 +221,7 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
         dormant,
         roster: roster && { active: roster.filter((m) => !isDormant(m)).length, total: roster.length },
         week,
+        crowd,
       });
       // Set on every run, so a success after a sign-in clears an earlier failure.
       const coreFailed = players === null || birds === null || members === null;

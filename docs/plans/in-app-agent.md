@@ -4,7 +4,7 @@
 **Status:** intent
 **Review on:** 2026-11-22 — still wanted? If so, which ONE Level 2 item goes first, and does it need an LLM or only a rule?
 
-> **Do not implement any level without Grant's explicit go-ahead in the session.**
+> **Do not implement any level without Grant's explicit go-ahead in the session.** He gave it on 2027-01-01 for the six jobs in [organiser-assistant.md](organiser-assistant.md), and nothing else here.
 
 ## Problem
 

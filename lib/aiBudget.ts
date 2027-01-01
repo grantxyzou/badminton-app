@@ -21,7 +21,7 @@ import { checkRateLimit } from './rateLimit';
  * out wrongly (`__tests__/single-instance-registry.test.ts` holds the store).
  */
 
-export type AiFeature = 'insight' | 'fitVerdict';
+export type AiFeature = 'insight' | 'fitVerdict' | 'assistant';
 
 /**
  * Calls per club per day. A runaway ceiling, not a quota: a club of 30 uses
@@ -38,6 +38,8 @@ export const CLUB_AI_DAILY: Readonly<Record<AiFeature, number>> = {
   insight: 100,
   /** The racket-fit words: cached per member per frame, rewritten only when the facts move. */
   fitVerdict: 100,
+  /** The organiser's assistant: cached per club per job, asked again only when the facts move. */
+  assistant: 20,
 };
 
 /** The features a member spends on their own behalf, and so carry a PERSON's allowance too. */

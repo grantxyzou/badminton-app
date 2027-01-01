@@ -23,11 +23,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Over = { session?: unknown; skipDates?: string[]; players?: unknown; birds?: unknown; members?: unknown; jobs?: unknown[]; waiting?: number; status?: Record<string, number> };
+type Over = { session?: unknown; skipDates?: string[]; players?: unknown; birds?: unknown; members?: unknown; jobs?: unknown[]; waiting?: number; status?: Record<string, number>; line?: string | null };
 function stub(o: Over) {
   const answer = (path: string, body: unknown) => new Response(JSON.stringify(body), { status: o.status?.[path] ?? 200 });
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.includes('/api/admin/assist/week')) return answer('assist', { line: o.line ?? null });
     if (url.includes('/api/session')) return answer('session', o.session ?? {});
     if (url.includes('/api/admin/settings')) return answer('settings', { skipDates: o.skipDates ?? [] });
     if (url.includes('/api/stringing/jobs')) return answer('jobs', { jobs: o.jobs ?? [] });
@@ -68,6 +69,22 @@ describe('<NeedsYouCards />', () => {
     fireEvent.click(await card(/Stringing bench.*1 waiting/));
     for (const fn of [h.onOpenInbox, h.onOpenPayments, h.onOpenBirds, h.onOpenBench]) expect(fn).toHaveBeenCalledTimes(1);
     expect(h.onOpenDormant).not.toHaveBeenCalled();
+  });
+
+  it('joins two cards in a line the badge owns up to, and stands without one', async () => {
+    const two = { session: BILLED, waiting: 2, birds: { currentStock: 1, burnPerSession: 2 } };
+    stub({ ...two, line: 'There are 2 payments to look at and 1 tube left.' });
+    render(<Console {...handlers()} />);
+    expect(await screen.findByText('There are 2 payments to look at and 1 tube left.')).toBeDefined();
+    expect(screen.getByLabelText(/summary written by AI/)).toBeDefined();
+    cleanup();
+    resetSharedReads();
+    stub({ ...two, status: { assist: 500 } });
+    const { container } = render(<Console {...handlers()} />);
+    expect(await card(/Payments.*2/)).toBeDefined();
+    await settle();
+    expect(container.querySelector('p .shimmer-line')).toBeNull();
+    expect(screen.getByLabelText('Picked out by the app')).toBeDefined();
   });
 
   it('shows nothing at all, heading included, when nothing needs anyone', async () => {
