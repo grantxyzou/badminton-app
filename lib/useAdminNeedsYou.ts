@@ -1,8 +1,8 @@
 'use client';
 
-import { birdReorder, type BirdReorder } from './birdRunway';
+import { birdReorder, birdWeeksLeft, type BirdReorder } from './birdRunway';
 import { useEffect, useState } from 'react';
-import { isNoActiveSession } from '@/lib/apiFetch';
+import { isNoActiveSession, isRefused } from '@/lib/apiFetch';
 import { sharedFetch } from '@/lib/sharedRead';
 import { isDormant, type DormantInput } from '@/lib/dormant';
 import { dueFor, todayIso } from '@/lib/stringingDue';
@@ -26,11 +26,23 @@ export interface AdminNeedsYou {
    */
   stringing: { waiting: number; late: number } | null;
   /**
-   * What the count is made of, so the Command Center can LIST it — Profile
-   * says "3 need you" and the admin should land on the three, not hunt for
-   * them. `null` exactly when `needsYou` is.
+   * What the count is made of, so the top of Admin can draw a card for each.
+   * `null` while loading. Afterwards each part stands alone: `null` means THAT
+   * check failed (or, for `birds.reorder`, that there is no telling), never
+   * "none". `birds` and `roster` also carry the menu rows' numbers.
    */
-  breakdown: { unpaid: number; inbox: number; birds: BirdReorder | null; dormant: number } | null;
+  breakdown: {
+    unpaid: number | null;
+    inbox: number | null;
+    birds: { stock: number; weeksLeft: number | null; reorder: BirdReorder | null } | null;
+    dormant: number | null;
+    roster: { active: number; total: number } | null;
+  } | null;
+  /** Some check failed, so an empty top of Admin would be a lie. */
+  incomplete: boolean;
+  /** A check was refused: the admin session is gone, and only signing in helps. */
+  refused: boolean;
+  /** One of the three the count cannot do without failed: `needsYou` is unknown. */
   loadError: boolean;
 }
 
@@ -75,6 +87,8 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
   const [stringing, setStringing] = useState<AdminNeedsYou['stringing']>(null);
   const [breakdown, setBreakdown] = useState<AdminNeedsYou['breakdown']>(null);
   const [loadError, setLoadError] = useState(false);
+  const [incomplete, setIncomplete] = useState(false);
+  const [refused, setRefused] = useState(false);
   // A club that collects its money outside the app has nobody "unpaid" here:
   // nothing is ever billed, so every player would count (lib/clubRun.ts).
   const { run, known: runKnown } = useClubRun();
@@ -94,92 +108,87 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
     let cancelled = false;
 
     void (async () => {
-      try {
-        // The stat tiles read the birds and the roster, and the bench menu row
-        // reads the jobs, in the same commit as this card; `sharedFetch` makes
-        // that one request each while it is in flight (lib/sharedRead.ts).
-        // Nothing else on the screen asks for the whole-history players path.
-        const [playersRes, birdsRes, membersRes, benchRes, inboxRes] = await Promise.all([
-          fetch(`${BASE}/api/players?all=true`, { cache: 'no-store' }),
-          sharedFetch('/api/birds'),
-          sharedFetch('/api/members'),
-          sharedFetch('/api/stringing/jobs'),
-          sharedFetch('/api/admin/payments?count=1'),
-        ]);
-        if (cancelled) return;
-        // A new group has no session yet: nobody can be unpaid, and that is
-        // an answer, not a failed check.
-        const noSession = await isNoActiveSession(playersRes);
-        if (cancelled) return;
-        if ((!playersRes.ok && !noSession) || !birdsRes.ok || !membersRes.ok) {
-          setLoadError(true);
-          setNeedsYou(null);
-          setStringing(null);
-          setBreakdown(null);
-          return;
+      // The bench menu row and the E-transfers row read two of these in the
+      // same commit; `sharedFetch` makes that one request each while it is in
+      // flight (lib/sharedRead.ts). Nothing else on the screen asks for the
+      // whole-history players path.
+      let wasRefused = false;
+      const read = async <T,>(res: Promise<Response>, parse: (r: Response) => Promise<T>): Promise<T | null> => {
+        try {
+          const r = await res;
+          if (isRefused(r)) wasRefused = true;
+          return await parse(r);
+        } catch {
+          return null;
         }
-        const players = noSession
-          ? []
-          : ((await playersRes.json()) as Array<{ paid?: boolean; removed?: boolean; waitlisted?: boolean }>);
-        const birds = (await birdsRes.json()) as { currentStock?: number; burnPerSession?: number };
-        const members = (await membersRes.json()) as DormantInput[];
-        /* The bench FAILS OPEN. A 404 is the stringing flag off (no bench,
-           not a failed read); any other failure — the route shares a per-IP
-           limit with every member's Home card, so a 429 on gym wifi is
-           plausible — leaves the bench UNKNOWN (`stringing: null`) rather
-           than nulling the three signals that were fine (final review). */
-        let benchRows: BenchRow[] | null = null;
-        if (benchRes.ok) {
-          try {
-            benchRows = ((await benchRes.json()) as { jobs?: BenchRow[] }).jobs ?? [];
-          } catch {
-            benchRows = null;
-          }
-        }
-        // The inbox fails open too: its own page reports a failed read.
-        let inbox = 0;
-        if (inboxRes.ok) {
-          try {
-            const d = (await inboxRes.json()) as { waiting?: unknown };
-            if (typeof d.waiting === 'number') inbox = d.waiting;
-          } catch {
-            /* no count */
-          }
-        }
-        if (cancelled) return;
+      };
+      const okJson = async (r: Response): Promise<unknown> => {
+        if (!r.ok) throw new Error(`needs-you check ${r.status}`);
+        return r.json();
+      };
+      const list = (v: unknown): unknown[] => {
+        if (!Array.isArray(v)) throw new Error('needs-you check: not a list');
+        return v;
+      };
 
-        const active = players.filter((p) => !p.removed && !p.waitlisted);
-        const unpaid = moneyOff ? 0 : active.filter((p) => p.paid !== true).length;
+      const [players, birds, members, bench, inboxCount] = await Promise.all([
+        read(fetch(`${BASE}/api/players?all=true`, { cache: 'no-store' }), async (r) => {
+          // A new group has no session yet: nobody can be unpaid, and that is
+          // an answer, not a failed check.
+          if (await isNoActiveSession(r)) return [];
+          return list(await okJson(r)) as Array<{ paid?: boolean; removed?: boolean; waitlisted?: boolean }>;
+        }),
+        read(sharedFetch('/api/birds'), async (r) => (await okJson(r)) as { currentStock?: number; burnPerSession?: number }),
+        read(sharedFetch('/api/members'), async (r) => list(await okJson(r)) as DormantInput[]),
+        /* The bench and the inbox FAIL OPEN: they leave the count standing (the
+           bench shares a per-IP limit with every member's Home card, so a 429
+           on gym wifi is plausible). A 404 is the stringing flag off: no
+           bench, not a failed read. */
+        read(sharedFetch('/api/stringing/jobs'), async (r): Promise<BenchRow[] | 'none'> =>
+          r.status === 404 ? 'none' : ((await okJson(r)) as { jobs?: BenchRow[] }).jobs ?? []),
+        read(sharedFetch('/api/admin/payments?count=1'), async (r) => {
+          const waiting = ((await okJson(r)) as { waiting?: unknown }).waiting;
+          if (typeof waiting !== 'number') throw new Error('needs-you check: no count');
+          return waiting;
+        }),
+      ]);
+      if (cancelled) return;
 
-        // Burn rate comes from the API on a last-60d window, so stock and burn
-        // span the same window (see the mixed-window gotcha in CLAUDE.md).
-        const stock = birds?.currentStock ?? 0;
-        const burn = birds?.burnPerSession ?? 0;
-        // No burn data is "unknown", not "fine" — but it is also not an action,
-        // so it does not count. An empty cupboard always does (lib/birdRunway).
-        const reorder = birds ? birdReorder(stock, burn) : null;
-        const birdsLow = reorder === 'now' || reorder === 'soon';
+      const unpaid = moneyOff ? 0 : players && players.filter((p) => !p.removed && !p.waitlisted && p.paid !== true).length;
+      // A club that keeps its money outside the app has no inbox row either.
+      const inbox = moneyOff ? 0 : inboxCount;
 
-        const dormant = Array.isArray(members) ? members.filter((m) => isDormant(m)).length : 0;
+      // Burn rate comes from the API on a last-60d window, so stock and burn
+      // span the same window (see the mixed-window gotcha in CLAUDE.md). No
+      // burn data is "unknown", not "fine" — but it is also not an action, so
+      // it does not count (lib/birdRunway).
+      const stock = birds?.currentStock ?? 0;
+      const burn = birds?.burnPerSession ?? 0;
+      const reorder = birds ? birdReorder(stock, burn) : null;
 
-        const bench = benchRows && !benchOff ? benchSignals(benchRows) : null;
-        setStringing(bench);
-        setBreakdown({ unpaid, inbox, birds: reorder, dormant });
+      const roster = members && members.filter((m) => m.active !== false);
+      const dormant = members && members.filter((m) => isDormant(m)).length;
 
-        setNeedsYou(
-          [unpaid > 0, inbox > 0, birdsLow, dormant > 0, bench !== null && bench.waiting + bench.late > 0]
-            .filter(Boolean).length,
-        );
-        // Profile now shows a failure, so a success on a later run (the row
-        // re-enabled after a sign-in) must clear an earlier one.
-        setLoadError(false);
-      } catch {
-        if (cancelled) return;
-        setLoadError(true);
-        setNeedsYou(null);
-        setStringing(null);
-        setBreakdown(null);
-      }
+      const signals = Array.isArray(bench) && !benchOff ? benchSignals(bench) : null;
+      setStringing(signals);
+      setBreakdown({
+        unpaid,
+        inbox,
+        birds: birds && { stock, weeksLeft: birdWeeksLeft(stock, burn), reorder },
+        dormant,
+        roster: roster && { active: roster.filter((m) => !isDormant(m)).length, total: roster.length },
+      });
+      // Set on every run, so a success after a sign-in clears an earlier failure.
+      const coreFailed = players === null || birds === null || members === null;
+      setLoadError(coreFailed);
+      setIncomplete(coreFailed || inbox === null || (bench === null && !benchOff));
+      setRefused(wasRefused);
+      setNeedsYou(
+        coreFailed
+          ? null
+          : [!!unpaid, !!inbox, reorder === 'now' || reorder === 'soon', !!dormant, signals !== null && signals.waiting + signals.late > 0]
+              .filter(Boolean).length,
+      );
     })();
 
     return () => {
@@ -187,5 +196,5 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
     };
   }, [enabled, refreshKey, moneyOff, benchOff]);
 
-  return { needsYou, stringing, breakdown, loadError };
+  return { needsYou, stringing, breakdown, incomplete, refused, loadError };
 }

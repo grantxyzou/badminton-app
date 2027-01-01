@@ -8,6 +8,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 
 ---
 
+## Admin opens on what needs you (2027-01-01)
+
+- **One set of cards at the top of Admin, and only for things to act on** (`docs/plans/attention-cards.md`): payments to look at, players who have not paid, shuttles to reorder, the stringing bench, dormant members. The always-there "At a glance" tiles and the "Needs you" list under them are gone; they said "Birds 2" and "Birds: reorder now" on the same screen.
+- **A quiet week shows nothing there,** heading included. If a check failed, the cards that did load stay, with one line under them: "Couldn't check everything. Try again".
+- **Birds and Roster are menu rows,** under Club and People, with the numbers their tiles showed.
+
 ## Organisers are told what needs them (2027-01-01)
 
 - **A payment that needs a look reaches the club's organisers** (`docs/plans/organiser-pager.md`, slice 1; `NEXT_PUBLIC_FLAG_ORGANISER_ALERTS`, `'false'` is the whole rollback). An e-transfer nobody could match, or a card refund or dispute the app could not apply, used to wait in the Payments inbox until someone opened it. It now sends a push and a line on the Notifications page, at most one an hour per club, naming no person and no amount.

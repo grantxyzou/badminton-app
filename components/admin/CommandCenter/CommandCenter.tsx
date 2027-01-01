@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { benchSignals, type BenchRow } from '@/lib/useAdminNeedsYou';
+import { useAdminNeedsYou } from '@/lib/useAdminNeedsYou';
 import TopBar from '../../primitives/TopBar';
 import AnomalyFeed from './AnomalyFeed';
 import { isFlagOn } from '@/lib/flags';
@@ -10,10 +10,9 @@ import AccessRequestsCard from './AccessRequestsCard';
 import NextSessionCard from './NextSessionCard';
 import PaymentsCard from './PaymentsCard';
 import SessionListCard from './SessionListCard';
-import NeedsYouCard from './NeedsYouCard';
+import NeedsYouCards from './NeedsYouCards';
 import ProfileEyebrow from '@/components/primitives/ProfileEyebrow';
 import SettingsList, { type SettingsRow } from '@/components/profile/SettingsList';
-import AdminDashTiles from './AdminDashTiles';
 import PlayerProfileSheet from './PlayerProfileSheet';
 import ReceiptSheet from './ReceiptSheet';
 import type { AdminView } from '../types';
@@ -57,12 +56,13 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
   const [weekView, setWeekView] = useState<'session' | 'payments'>('session');
   const composedRefresh = refreshKey + localRefresh;
 
+  /* What needs somebody (lib/useAdminNeedsYou.ts): the cards at the top, and
+     the numbers on the menu's Birds, Roster and Stringing bench rows. */
+  const signals = useAdminNeedsYou(true, composedRefresh);
   /* The bench row's count: requests nobody has taken, jobs past their date.
-     One read of the bench, the same arithmetic as Profile's "need you"
-     (`benchSignals`). `null` while unknown — the row never says "0 waiting"
-     off a dead fetch. Audit 2026-10-11, finding 04: three unclaimed requests
-     and a job two days late showed nowhere on this screen. */
-  const [benchCount, setBenchCount] = useState<{ waiting: number; late: number } | null>(null);
+     `null` while unknown — the row never says "0 waiting" off a dead fetch
+     (audit 2026-10-11, finding 04). */
+  const benchCount = signals.stringing;
   const stringingOn = isFlagOn('NEXT_PUBLIC_FLAG_STRINGING');
   // Gift cards are an ORGANISER's (Grant, 2026-11-10): the route answers an
   // admin who is not one with organiser_only, so the row waits for the rank
@@ -90,23 +90,6 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
       .catch(() => {});
     return () => { cancelled = true; };
   }, []);
-  useEffect(() => {
-    if (!benchOn) return;
-    let cancelled = false;
-    // The Needs-you card reads the bench in the same commit; `sharedFetch`
-    // makes that one request while it is in flight (lib/sharedRead.ts).
-    sharedFetch('/api/stringing/jobs')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { jobs?: BenchRow[] } | null) => {
-        if (!cancelled && d && Array.isArray(d.jobs)) setBenchCount(benchSignals(d.jobs));
-      })
-      .catch(() => {
-        /* the row still opens the bench; it just carries no count */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [benchOn, composedRefresh]);
   const benchTrailing =
     benchCount && benchCount.waiting + benchCount.late > 0
       ? [
@@ -232,14 +215,17 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
     }
   }, []);
 
-  /* The groups below "At a glance". Birds and Roster are the tiles above, not
-     rows again here. The bench leads Club with its count — the one row with
-     work waiting behind it (audit 2026-10-11). A group with no rows (People,
-     with invites off) is left out. */
+  /* Everything there is to open, grouped. Birds and Roster were the "At a
+     glance" tiles until 2027-01-01; they carry the number the tile did. The
+     bench leads Club with its count — the one row with work waiting behind it
+     (audit 2026-10-11). */
+  const roster = signals.breakdown?.roster;
+  const birds = signals.breakdown?.birds;
   const groups: Array<{ title: string; rows: SettingsRow[] }> = [
     {
       title: 'People',
       rows: [
+        { icon: 'group', label: 'Roster', meta: roster ? `${roster.active} of ${roster.total} active` : undefined, onClick: () => setView('members'), selected: openView === 'members' },
         { icon: 'link', label: 'Club link', onClick: () => setView('invite'), selected: openView === 'invite' },
         // Who has no PIN, password or Google yet; the count is the work.
         { icon: 'key', label: 'Sign-in readiness', meta: lockedTrailing, accent: !!lockedTrailing, onClick: () => setView('sign-in-readiness'), selected: openView === 'sign-in-readiness' },
@@ -264,6 +250,7 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
         ...(benchOn
           ? [{ icon: 'sports_tennis', label: 'Stringing bench', meta: benchTrailing, accent: !!benchTrailing, onClick: () => setView('stringing'), selected: openView === 'stringing' }]
           : []),
+        { icon: 'inventory_2', label: 'Birds', meta: birds ? `${birds.stock} left` : undefined, onClick: () => setView('birds'), selected: openView === 'birds' },
         { icon: 'campaign', label: 'Announcements', onClick: () => setView('announcements'), selected: openView === 'announcements' },
         { icon: 'groups', label: 'Club name', onClick: () => setView('club-name'), selected: openView === 'club-name' },
         { icon: 'calendar_today', label: 'Skip dates', onClick: () => setView('skip-dates'), selected: openView === 'skip-dates' },
@@ -302,52 +289,35 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
           slot leaves none. */}
       <div className="flex flex-col gap-5">
       <RevealGroup>
-      {/* AT A GLANCE FIRST (Grant, 2026-11-04: "At a glance should be at the
-          very top"): the two numbers worth seeing without a tap, above
-          everything, including what needs a human. */}
-      <ProfileEyebrow>At a glance</ProfileEyebrow>
-      <RevealSlot
-        placeholder={
-          <div className="cc-dgrid">
-            <CardSkeleton height={CONSOLE_HEIGHTS.tile} />
-            <CardSkeleton height={CONSOLE_HEIGHTS.tile} />
-          </div>
-        }
-      >
-      <AdminDashTiles
-        onOpenBirds={() => setView('birds')}
-        onOpenRoster={() => setView('members')}
-      />
-      </RevealSlot>
-
-      {/* NEEDS YOU next (admin audit, 2026-10-12, when it led the screen).
-          Someone waiting on a human (sign-in requests) and what Profile's
-          "N need you" counted. Both render nothing when nothing is waiting,
-          so on a quiet week the tiles hand straight to "This week". Who is
-          locked out is the People row's count. */}
+      {/* WHAT NEEDS SOMEBODY, first (docs/plans/attention-cards.md): people
+          waiting to be let in, then a card per thing to act on. It was two
+          sections, the always-there "At a glance" tiles over a "Needs you"
+          list, until Birds read twice on one screen (Grant, 2027-01-01). */}
       <RevealSlot canBeEmpty placeholder={null}>
         <AccessRequestsCard refreshKey={composedRefresh} />
       </RevealSlot>
-      {/* Holds its place: for an admin it almost always has rows (dormant
-          members alone keep it open), and space-less it arrived ~1.5s into a
-          cold open ABOVE "This week" and shoved it down (Grant's phone
-          recording, 2026-10-28). Empty, the placeholder closes. */}
+      {/* Holds its place: space-less, it arrived ~1.5s into a cold open ABOVE
+          "This week" and shoved it down (Grant's phone recording, 2026-10-28). */}
       <RevealSlot
         canBeEmpty
         placeholder={
           <div className="flex flex-col gap-2" aria-hidden="true">
             <div className="shimmer-line rounded-lg" style={{ height: CONSOLE_HEIGHTS.needsYouEyebrow, width: '22%' }} />
-            <CardSkeleton height={CONSOLE_HEIGHTS.needsYouList} />
+            <div className="cc-dgrid">
+              <CardSkeleton height={CONSOLE_HEIGHTS.tile} />
+              <CardSkeleton height={CONSOLE_HEIGHTS.tile} />
+            </div>
           </div>
         }
       >
-        <NeedsYouCard
-          refreshKey={composedRefresh}
+        <NeedsYouCards
+          signals={signals}
+          onRetry={() => setLocalRefresh((n) => n + 1)}
+          onOpenInbox={() => setView('etransfers')}
           onOpenPayments={() => {
             setWeekView('payments');
             requestAnimationFrame(() => document.getElementById('cc-payments')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
           }}
-          onOpenInbox={() => setView('etransfers')}
           onOpenBirds={() => setView('birds')}
           onOpenDormant={() => (onOpenDormant ? onOpenDormant() : setView('members'))}
           onOpenBench={() => setView('stringing')}
