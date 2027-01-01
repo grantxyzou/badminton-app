@@ -761,6 +761,8 @@
       "cancelNote": "{name} will be taken off too."
     },
     "balance": {
+        "comparedWith": "{amount} from {date}",
+        "noteByAi": "Written by AI",
         "guestLine": "{name}, your guest",
         "paidOf": "paid {paid} of {billed}",
         "details": "See details",
@@ -3618,7 +3620,7 @@
     },
     "privacy": {
       "title": "Privacy policy",
-      "updated": "12 November 2026",
+      "updated": "1 January 2027",
       "sections": [
         {
           "h": "Who we are",
@@ -3675,6 +3677,7 @@
             "If your group takes card payments, you pay on a page run by Stripe, into your group's own Stripe account. Your card details go to Stripe and never reach %APP% or your group's organisers; we receive only whether the payment went through, its amount, and Stripe's reference for it. Stripe handles the payment under its own privacy policy.",
             "Some text in the app is written with the help of an AI service (Anthropic, in the United States) — for example, the summary on your Stats tab. It receives only what that text needs, which can include your name and the names of people you regularly play with. When it writes the verdict on your racket, it receives the racket and what the verdict found from your fit answers — including that something is sore, if you said so — and never your name. These two kinds of requests never mix: a request that includes your name never includes your fit answers, and vice versa. Under our agreement with them, what we send is not used to train their models.",
             "The organiser also uses that AI service to prepare a weekly summary of group totals and to read problem reports for patterns. It receives the totals, and problem reports with the name and internet address removed — nothing that says who did what.",
+            "When a bank transfer arrives from a name the app doesn't know, and an organiser opens it, the AI service can help work out who sent it. It receives the sender's name on the transfer and the names, as shown in the app, of group members who owe something and have no bank name on file. It receives no amounts, messages or contact details, and the organiser decides.",
             "Because Azure and Anthropic's US operations are outside Canada, some of your data may be accessible to US authorities under US law while it's there."
           ]
         },

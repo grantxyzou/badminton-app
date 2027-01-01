@@ -14,8 +14,11 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Tag conv
 - **It may suggest a court more or fewer,** with the reason, when people were left waiting at two of the last three sessions or all three would have fitted on one less. Nothing changes until you tap it.
 - **When to open sign-ups,** under the switch: the day and hour you usually open, or a day earlier after two sessions with spots left, and why. You still flip the switch.
 - **Nudge the regulars who are missing.** A day after sign-ups open, it lists people who usually play and are not on the list, with a message to read, change and send. Once per session, never at night, and never to someone who cancelled.
+- **Why your share changed.** Under your newest bill, on Home and in Account balance: how much it moved since the bill before, by date, and what moved it, like a player being covered or fewer people coming. Written once when the organiser finalizes the cost.
+- **Who sent this payment.** When an e-transfer comes from a name the app doesn't know, it may suggest a member and say whether the amount fits. The organiser still chooses and marks it paid, and the bank name is not remembered unless they tick it. This is the one job that sends names to the AI, and the privacy page now says so.
+- **Fixed:** in the sheet that matches a payment, the tick boxes sit beside their labels again, and session dates show the club's day on a phone in another time zone.
 - **The week in one line,** over the "Needs you" cards, when two or more things meet: "Thursday is full and you have 2 tubes left."
-- **Written by AI from counts only.** It is sent no names and no typed text, every number in its sentence has to be one the app gave it, and with no answer both screens work as before.
+- **Otherwise written from counts only.** Apart from that last job it is sent no names and no typed text, every number in its sentence has to be one the app gave it, and with no answer every screen works as before.
 
 ## Admin opens on what needs you (2027-01-01)
 
