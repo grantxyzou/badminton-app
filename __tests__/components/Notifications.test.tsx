@@ -116,6 +116,23 @@ describe('NotificationsPage', () => {
     expect(screen.queryByRole('list', { name: 'New' })).toBeNull();
   });
 
+  it('draws the two organiser alerts in words and sends their tap to Admin', async () => {
+    listBody = {
+      notices: [
+        { id: 'o2', type: 'payment_review', at: '2026-11-04T07:00:00.000Z' },
+        { id: 'o1', type: 'shuttles_low', at: '2026-11-03T07:00:00.000Z' },
+      ],
+      unread: 0,
+      seenAt: '2026-11-05T00:00:00.000Z',
+    };
+    const onNavigate = vi.fn();
+    wrap(<NotificationsPage onBack={vi.fn()} onNavigate={onNavigate} push={push} isAdmin migrateOn={false} />);
+    fireEvent.click((await screen.findByText('A payment needs a look')).closest('button')!);
+    fireEvent.click(screen.getByText('Shuttles are running low').closest('button')!);
+    expect(screen.getByText("It's waiting in the Payments inbox.")).toBeDefined();
+    expect(onNavigate.mock.calls).toEqual([['admin'], ['admin']]);
+  });
+
   it('shows the bell pressed while its page is open, and a tap closes it', async () => {
     listBody = { notices: [], unread: 0, seenAt: null };
     const onOpen = vi.fn();

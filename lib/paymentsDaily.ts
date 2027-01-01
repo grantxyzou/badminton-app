@@ -41,10 +41,15 @@ export function clubDay(at: number): string {
   return DAY_FMT.format(new Date(at));
 }
 
+/** Inside the hours a push may go out, on the club's clock. Pure. */
+export function isDaytime(now: number): boolean {
+  const hour = Number(HOUR_FMT.format(new Date(now)));
+  return hour >= DAILY_HOUR && hour < DAILY_END_HOUR;
+}
+
 /** Is today's run due at `now`, given when the last one ran? Pure. */
 export function dailyRunDue(lastRunAt: string | undefined, now: number): boolean {
-  const hour = Number(HOUR_FMT.format(new Date(now)));
-  if (hour < DAILY_HOUR || hour >= DAILY_END_HOUR) return false;
+  if (!isDaytime(now)) return false;
   const last = lastRunAt ? Date.parse(lastRunAt) : NaN;
   return !Number.isFinite(last) || clubDay(last) !== clubDay(now);
 }

@@ -36,6 +36,9 @@ export const NOTICE_TYPES = [
   'announcement',
   'settle_up',
   'member_joined',
+  // To a club's organisers only (`lib/organiserAlerts.ts`). The type is the whole fact.
+  'payment_review',
+  'shuttles_low',
 ] as const;
 export type NoticeType = (typeof NOTICE_TYPES)[number];
 

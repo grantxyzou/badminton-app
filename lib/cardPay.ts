@@ -44,6 +44,7 @@ import { everPaidBy, mirrorCardUnpaid, mirrorPaid, mirrorStringingChanged } from
 import { isBillable } from './stringingBilling';
 import { ensurePayments, releaseHoldIfSettled } from './paymentsInbox';
 import { requireOutboundOrigin } from './appOrigin';
+import { alertPaymentReview } from './organiserAlerts';
 import type { EtransferPayment, Player, StringingJob } from './types';
 import { APP_NAME } from './brand';
 import { feeShareOf, linesPartOfRefund, maxAllowedSurcharge } from './surchargeMath';
@@ -423,7 +424,13 @@ async function fileCardReview(
     await scope.create('payments', doc);
   } catch (err) {
     if (!isConflict(err)) throw err; // already filed by an earlier delivery
+    return;
   }
+  // Newly filed: tell the organisers. Not awaited: it never throws, and a
+  // slow push must not hold Stripe's 2xx. NOT for an account mismatch: that
+  // row is written from another Stripe account's event, so alerting on it
+  // would let one club's organiser ring another club's phones.
+  if (input.reason !== 'card_account_mismatch') void alertPaymentReview(groupId);
 }
 
 // ── The webhook ─────────────────────────────────────────────────────────────

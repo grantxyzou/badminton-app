@@ -1407,7 +1407,11 @@
     "memberJoinedTitle": "Someone new joined",
     "memberJoinedBody": "{name} has joined {club}. Say hi at the next session.",
     "memberJoinedBodyNoClub": "{name} has joined. Say hi at the next session.",
-    "someoneNew": "Someone new"
+    "someoneNew": "Someone new",
+    "paymentReviewTitle": "A payment needs a look",
+    "paymentReviewBody": "It's waiting in the Payments inbox.",
+    "shuttlesLowTitle": "Shuttles are running low",
+    "shuttlesLowBody": "Less than two weeks left. Time to reorder."
   },
   "report": {
     "title": "Report a problem",

@@ -22,7 +22,8 @@ export type FlagName =
   | 'NEXT_PUBLIC_FLAG_LEDGER_MIRROR'
   | 'NEXT_PUBLIC_FLAG_STRINGING_INVOICE'
   | 'NEXT_PUBLIC_FLAG_VOICE_SCORE'
-  | 'NEXT_PUBLIC_FLAG_REPLAY';
+  | 'NEXT_PUBLIC_FLAG_REPLAY'
+  | 'NEXT_PUBLIC_FLAG_ORGANISER_ALERTS';
 
 interface FlagMeta {
   description: string;
@@ -93,6 +94,13 @@ export const FLAGS: Record<FlagName, FlagMeta> = {
     plannedRemoval: '2027-01-31',
     note: 'A seasonal feature: the Replay weeks run from mid-December into January. Retire the flag (keeping the code) once it has run one season, or delete the feature if the kill criterion fired.',
   },
+  NEXT_PUBLIC_FLAG_ORGANISER_ALERTS: {
+    description:
+      'Organiser alerts (docs/plans/organiser-pager.md, slice 1): a push and a notice to a club\'s organisers when a payment lands in review (at most one an hour) and when shuttles fall below two weeks of runway (once per crossing, from the hourly tick). Read SERVER-side by lib/organiserAlerts.ts; off, both are no-ops and nothing visible changes.',
+    owner: 'grant',
+    plannedRemoval: '2027-02-05',
+    note: 'The plan\'s four-week read. Keep the alerts that cleared within a day more than half the time (retire the flag, delete the off branch) and delete the ones that did not.',
+  },
 };
 
 function readFlag(name: FlagName): string | undefined {
@@ -111,6 +119,8 @@ function readFlag(name: FlagName): string | undefined {
       return process.env.NEXT_PUBLIC_FLAG_VOICE_SCORE;
     case 'NEXT_PUBLIC_FLAG_REPLAY':
       return process.env.NEXT_PUBLIC_FLAG_REPLAY;
+    case 'NEXT_PUBLIC_FLAG_ORGANISER_ALERTS':
+      return process.env.NEXT_PUBLIC_FLAG_ORGANISER_ALERTS;
     default: {
       // Exhaustiveness guard. Adding a flag to `FlagName` without adding its
       // `case` above used to be silently legal — `readFlag` just returned

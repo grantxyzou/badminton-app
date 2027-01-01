@@ -143,6 +143,11 @@ jobs:
           # Replay weeks (December and January) whatever this says. Back out by
           # setting 'false' and pressing Run workflow.
           NEXT_PUBLIC_FLAG_REPLAY: 'true'
+          # Organiser alerts (docs/plans/organiser-pager.md, slice 1). ON since
+          # 2027-01-01 (Grant: "start slice 1"): a push and a notice to a club's
+          # organisers for a payment in review and for shuttles running low.
+          # Read server-side. Back out by setting 'false' and pressing Run workflow.
+          NEXT_PUBLIC_FLAG_ORGANISER_ALERTS: 'true'
           # NOT a secret: the browser needs it for
           # pushManager.subscribe({ applicationServerKey }). It must live HERE
           # and not only in Azure App Settings, because NEXT_PUBLIC_* is inlined

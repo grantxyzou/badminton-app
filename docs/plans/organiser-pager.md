@@ -1,10 +1,10 @@
 # Organiser alerts (and, later, one-tap answers)
 
 **Track:** admin cost-automation (North Star). The app tells the organiser what needs them, so that running the club stops depending on remembering to open the admin screens.
-**Status:** intent
-**Review on:** 2027-01-20 — does Grant still want this, and has a focus slot opened under the WIP cap? If yes, start slice 1 only.
+**Status:** in-flight (slice 1 built 2027-01-01, behind `NEXT_PUBLIC_FLAG_ORGANISER_ALERTS`)
+**Review on:** 2027-02-05 — the four-week read of slice 1 (see Kill criterion). Keep, cut or start slice 2?
 
-> **Do not implement without Grant's explicit go-ahead in the session.** This file is the gate for starting, not a build order. Slice 2 touches an admin power, so it needs the security review in `.claude/rules/security.md` before it merges.
+> **Slice 1 was started on Grant's go-ahead (2027-01-01: "start slice 1"). Do not start slice 2 without another.** Slice 2 touches an admin power, so it needs the security review in `.claude/rules/security.md` before it merges.
 
 > **Corrected 2026-12-31.** The first version (#1101) said the app never speaks to its organiser and proposed Heyo for everything. Both were wrong; see Decisions. The file keeps its name so the link in #1101 still resolves.
 
@@ -24,19 +24,19 @@ What the app tells an organiser today, read from the code on 2026-12-31:
 
 | What needs them | Are they told? |
 |---|---|
-| Someone asks to join | Yes: a push and a notice (`lib/joinNotify.ts`) |
+| Someone asks to join | Yes: a push (`lib/joinNotify.ts`) |
 | An e-transfer or card payment lands in review | No. It waits in the Payments inbox (`lib/paymentsInbox.ts`) |
 | Shuttles are running out | No. The runway is worked out (`lib/birdRunway.ts`) and shown on the admin screens only |
-| A member sends a problem report | No. It is stored (`lib/feedback.ts`) and read on the admin screens |
+| A member sends a problem report | Yes, when mail is set up: an email to the operator (`lib/reportEmail.ts`) |
 | Next week's session is not created, or sign-ups are still closed | No |
 
-So the gap is three missing alerts and two weekly chores with no prompt. It is not a missing channel: the app already has a sender that reaches organisers.
+So the gap is two missing alerts and two weekly chores with no prompt. It is not a missing channel: the app already has a sender that reaches organisers.
 
 The app's AI route does not cover this: it polishes announcement text and drafts release notes for the operator, and can change nothing.
 
 ## Kill criterion
 
-Four weeks after slice 1 is live, count for each alert type how often the condition cleared within a day of the push (the review row was resolved, stock was logged, the report was opened). The app has to record that itself; a push only knows that it was sent.
+Four weeks after slice 1 is live, count for each alert type how often the condition cleared within a day of the alert. Both are readable from what is already stored: a review row's `createdAt` against its `resolvedAt`, and the alert's `shuttlesLowAt` stamp against the date of the next shuttle purchase or stock-take.
 
 - If fewer than half cleared within a day, the alerts are noise. Delete the ones that failed, and do not start slice 2.
 - If any push carried something the lock-screen rule forbids, turn that alert off the same day.
@@ -55,16 +55,10 @@ Slice 2 does not start until slice 1 has passed that read, and not at all unless
 
 | Slice | What the organiser gets | Changes club data? | Needs Heyo? |
 |---|---|---|---|
-| 1. Three alerts | A push and a notice when: a payment lands in review, shuttle runway falls below the "now" line, a problem report arrives. Each opens the matching admin page. Sent to the club's organisers, like the join-request push. | No | No |
+| 1. Two alerts | A push and a notice when a payment lands in review, and when shuttle runway falls below the "now" line. Each opens Admin. Sent to the club's organisers, like the join-request push. | No | No |
 | 2. Weekly questions | "Create next Thursday's session?" and "Open sign-ups?" answered with one tap from the lock screen. Yes runs the same code the admin button runs, after showing exactly what it will do. | Yes | Only if the tap must work without opening the app |
 
 ## Open questions
-
-Before slice 1:
-
-- **Where each alert fires.** The review row and the report have a write to hang a best-effort send on. The shuttle alert has no such moment; it belongs on the hourly tick (`lib/tick.ts`), which runs late and skips runs by its own account, so it must stamp before it sends and page once per crossing, not once per tick.
-- **Who is told.** Every organiser of the club, as the join-request push does, or the operator alone. The first matches the existing push and works for other clubs.
-- **A flag.** Registered in `lib/flags.ts` with a `plannedRemoval` date and listed in `deploy-next.yml`, read on the server.
 
 Before slice 2:
 
@@ -75,9 +69,25 @@ Before slice 2:
 ## Decisions
 
 - **2026-12-31: slice 1 uses the app's own push, not Heyo.** The first version assumed the app had no way to reach an organiser. It has: `lib/push.ts` already sends the join-request push to a club's organisers and records a notice beside it. Heyo would have added a vendor, a key and a webhook to do what three more calls to the existing sender do. Heyo stays a candidate for slice 2 only, where its one advantage (an answer from the lock screen) applies.
+- **2027-01-01: two alerts, not three.** Building it showed a problem report already emails the operator, and a report belongs to the deployment, not to a club, so it has no organisers to tell. It was dropped from the slice.
+- **2027-01-01: organisers only, as the join-request push.** Admins who are not organisers are not told.
+- **2027-01-01: one payment alert an hour per club.** Anyone can email a club's inbox something that looks like a transfer; the alert says "a payment is waiting", so one covers every row that lands in the hour.
+- **2027-01-01: only an authenticated e-transfer alerts, and a card row from another club's Stripe account never does** (security review of the slice). An unauthenticated email still lands in the inbox; it does not ring phones or fill the Notifications page. The Stripe webhook does not wait on the alert.
+- **2027-01-01: shuttles alert once per crossing.** The stamp is cleared when stock is back above the line, so a club that stays low is told once, not every hour.
+- **2027-01-01: no push outside 10 a.m. to 8 p.m. Vancouver**, the payments run's window. A payment that lands at night still writes its notice; the shuttle check waits for the next daytime tick.
+- **2027-01-01: the stamp is written before the send**, the tick's rule: a crash can miss an alert and cannot double one.
+- **2027-01-01: a credit un-tick files a review row and sends no alert.** The organiser who un-ticked it is the one who made the row.
 - **2026-12-31: this is not a Level of [in-app-agent.md](in-app-agent.md).** The first version claimed it was. That plan's levels are a tool layer, work that arrives as ordinary app UI, and generated screens; a rule-based push is none of them. The two plans share only the brief that chat is out.
 - **2026-12-31: the Heyo club widget was dropped.** The first version proposed one without noticing the app already ships a home-screen widget.
 
 ## Shape
 
-Nothing built.
+Slice 1 (2027-01-01):
+
+| Piece | Where |
+|---|---|
+| The two alerts, their stamp doc and the flag read | `lib/organiserAlerts.ts` |
+| Payment in review | called from `POST /api/payments/etransfer` (a new, unmatched row) and `fileCardReview` in `lib/cardPay.ts` (a newly filed Stripe outcome) |
+| Shuttles low | the `shuttleAlert` job on the hourly tick (`lib/tick.ts`), reading `lib/birdStock.ts` and `lib/birdRunway.ts` |
+| The notices | `payment_review` and `shuttles_low` in `lib/notices.ts`, drawn by `components/NotificationsPage.tsx`; a tap opens Admin |
+| Tests | `__tests__/organiser-alerts.test.ts` |

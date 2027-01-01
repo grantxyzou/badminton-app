@@ -17,8 +17,8 @@ import { usePaneMode } from '@/lib/paneMode';
 import { getNotices, markNoticesSeen, refreshNotices, useNotices, type Notice } from '@/lib/useNotices';
 import type { UsePushResult } from '@/lib/usePush';
 
-/** Where a notice's tap goes. Everything but the bench is about Home's week or balance. */
-export type NoticeTab = 'home' | 'stringing';
+/** Where a notice's tap goes. Everything but the bench and the organiser alerts is about Home's week or balance. */
+export type NoticeTab = 'home' | 'stringing' | 'admin';
 
 interface Props {
   onBack: () => void;
@@ -40,6 +40,8 @@ const ICONS: Record<Notice['type'], string> = {
   announcement: 'campaign',
   settle_up: 'payments',
   member_joined: 'group_add',
+  payment_review: 'receipt_long',
+  shuttles_low: 'inventory_2',
 };
 
 /** The first loading frame (measured; `TabFallbacks.tsx` holds the number so
@@ -50,6 +52,7 @@ const LIST_SKELETON_H = NOTICES_LIST_H;
 const GROUP_STAGGER_MS = 40;
 
 function tabOf(n: Notice): NoticeTab {
+  if (n.type === 'payment_review' || n.type === 'shuttles_low') return 'admin';
   return n.type === 'stringing' || n.type === 'stringing_change' ? 'stringing' : 'home';
 }
 
@@ -120,6 +123,8 @@ export default function NotificationsPage({ onBack, onNavigate, push, isAdmin, m
       case 'announcement': return t('announcementTitle');
       case 'settle_up': return t('settleUpTitle');
       case 'member_joined': return t('memberJoinedTitle');
+      case 'payment_review': return t('paymentReviewTitle');
+      case 'shuttles_low': return t('shuttlesLowTitle');
     }
   }
 
@@ -154,6 +159,8 @@ export default function NotificationsPage({ onBack, onNavigate, push, isAdmin, m
         const name = n.memberName || t('someoneNew');
         return n.club ? t('memberJoinedBody', { name, club: n.club }) : t('memberJoinedBodyNoClub', { name });
       }
+      case 'payment_review': return t('paymentReviewBody');
+      case 'shuttles_low': return t('shuttlesLowBody');
     }
   }
 
