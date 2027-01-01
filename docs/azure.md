@@ -314,8 +314,8 @@ Three routes and one shared helper call the SDK:
 - `GET /api/stats/insight` — the member-facing weekly read on Stats.
 - `GET /api/equipment/fit-verdict` — the racket-fit verdict (its flag retired
   2026-10-19; with no API key it answers without AI words).
-- `lib/assistant.ts` — the organiser's assistant, behind `GET /api/admin/assist/week`
-  and `GET /api/admin/assist/next-session` (`docs/plans/organiser-assistant.md`).
+- `lib/assistant.ts` — the organiser's assistant, behind `GET /api/admin/assist/week`,
+  `/next-session` and `/signups` (`docs/plans/organiser-assistant.md`).
   Any club's admin, 20 calls a day per club; it is sent counts, never names.
 
 The string stocktake's photo was a fourth until 2026-11-16; the shelf is

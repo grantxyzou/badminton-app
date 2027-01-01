@@ -36,6 +36,8 @@ export const NOTICE_TYPES = [
   'announcement',
   'settle_up',
   'member_joined',
+  // An organiser's own words to a few regulars (docs/plans/organiser-assistant.md).
+  'nudge',
   // To a club's organisers only (`lib/organiserAlerts.ts`). The type is the whole fact.
   'payment_review',
   'shuttles_low',
@@ -51,7 +53,7 @@ export interface NoticeInput {
   racketLabel?: string;
   /** Stringing: `ready_for_you`, or the stage the push announced. */
   stage?: string;
-  /** Announcement: a one-line excerpt, markdown flattened. */
+  /** Announcement or nudge: the words, on one line, markdown flattened. */
   text?: string;
   /** Settle-up: how many sessions. Never an amount — the lock-screen rule. */
   count?: number;

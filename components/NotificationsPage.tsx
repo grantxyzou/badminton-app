@@ -43,6 +43,7 @@ const ICONS: Record<Notice['type'], string> = {
   announcement: 'campaign',
   settle_up: 'payments',
   member_joined: 'group_add',
+  nudge: 'event',
   payment_review: 'receipt_long',
   shuttles_low: 'inventory_2',
 };
@@ -125,6 +126,7 @@ export default function NotificationsPage({ onBack, onNavigate, push, isAdmin, m
       case 'announcement': return t('announcementTitle');
       case 'settle_up': return t('settleUpTitle');
       case 'member_joined': return t('memberJoinedTitle');
+      case 'nudge': return t('nudgeTitle');
       case 'payment_review': return t('paymentReviewTitle');
       case 'shuttles_low': return t('shuttlesLowTitle');
     }
@@ -161,6 +163,7 @@ export default function NotificationsPage({ onBack, onNavigate, push, isAdmin, m
         const name = n.memberName || t('someoneNew');
         return n.club ? t('memberJoinedBody', { name, club: n.club }) : t('memberJoinedBodyNoClub', { name });
       }
+      case 'nudge': return n.text || t('nudgeBodyEmpty');
       case 'payment_review': return t('paymentReviewBody');
       case 'shuttles_low': return t('shuttlesLowBody');
     }

@@ -47,6 +47,7 @@ Every one is best-effort AFTER its primary write; a send failure logs and never 
 | Payment reminder (settle +3 / +7 days) | `lib/paymentReminders.ts`, via the club's Gmail script | the member owing (no amount in the body) |
 | Admin self-test | `app/api/push/test/route.ts` | the calling admin |
 | A payment lands in review (at most one an hour per club) | `lib/organiserAlerts.ts`, from `POST /api/payments/etransfer` and the Stripe webhook's `fileCardReview` | the club's organisers (no name, no amount; `docs/plans/organiser-pager.md`) |
+| A nudge an organiser sends to missing regulars (once per session) | `app/api/admin/assist/nudge/route.ts` | the regulars shown to them and still not signed up (the organiser's words, as sent) |
 | Shuttles under two weeks of runway (once per crossing) | `lib/organiserAlerts.ts`, on the hourly tick | the club's organisers |
 
 Still deferred: `deadline_soon`. The `payment_reminder` item below shipped under `docs/plans/payments.md` instead (2026-10-06, #514).

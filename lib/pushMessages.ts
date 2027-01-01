@@ -122,6 +122,16 @@ export function buildWaitlistPromotedPayload(session: Partial<Session>, locale: 
   };
 }
 
+/** An organiser's message to a few regulars: our title in the reader's language, their words as sent. */
+export function buildNudgePayload(session: Partial<Session>, text: string, locale: PushLocale = 'en'): PushPayload {
+  return {
+    title: pushT(locale)('nudge.title'),
+    body: text,
+    url: `${BASE}/`,
+    tag: safeTag(`nudge-${session.id ?? 'current'}`),
+  };
+}
+
 /** A nudge to settle up: a count, never an amount (lock-screen rule). */
 export function buildReminderPayload(lineCount: number, locale: PushLocale = 'en'): PushPayload {
   const t = pushT(locale);

@@ -19,7 +19,7 @@ import { takeClubAiCall } from './aiBudget';
 import { groupDocId, groupScope } from './groupScope';
 import { ensureClubSettings } from './stringingShop';
 
-export type AssistantJob = 'week' | 'next-session';
+export type AssistantJob = 'week' | 'next-session' | 'open-signups' | 'nudge';
 
 const ASSIST_KIND = 'assist';
 /** Thinking counts against this too; the answers themselves are one sentence. */
