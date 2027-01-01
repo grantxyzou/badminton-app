@@ -36,11 +36,16 @@ function wrap(onBack = vi.fn()) {
 }
 
 beforeEach(() => {
+  // The page writes a month of THIS year without its year ("October") and an
+  // older one with it ("October 2026"). The fixture's months are 2026, so the
+  // test pins the clock there: it failed on 2027-01-01, the day the year turned.
+  // Only Date is faked, so findByText's own timers keep running.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00Z') });
   resetSharedReads();
   localStorage.clear();
   localStorage.setItem('badminton_identity', JSON.stringify({ name: 'Lin', token: 't', sessionId: 's' }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('KudosAllPage', () => {
   it('shows the tally, the most-noticed tag, and every month', async () => {
