@@ -6603,6 +6603,9 @@ input[type="range"].reel-hue:focus-visible {
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
 }
+/* Admin draws as many cards as there are things to act on, so an odd last one
+   takes the whole row rather than leaving a hole beside it. */
+.cc-dgrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .cc-dcard {
   /* 16px, not the 12px inner-row rung. .cc-dcard is a TIER 1 page-level
      surface (see the tier note above) carrying a 26px stat number -- the

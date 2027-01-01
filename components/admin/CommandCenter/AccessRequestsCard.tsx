@@ -59,7 +59,12 @@ interface Joining {
  * those rows with "Waiting for an organiser" and no buttons: the server
  * refuses them too.
  */
-export default function AccessRequestsCard({ refreshKey = 0 }: { refreshKey?: number }) {
+export default function AccessRequestsCard({ refreshKey = 0, onCount }: {
+  refreshKey?: number;
+  /** How many people are waiting, or `null` when the read failed — so the
+   *  console never says "nothing needs you" under this card. */
+  onCount?: (n: number | null) => void;
+}) {
   const online = useOnline();
   const [waiting, setWaiting] = useState<Waiting[] | null>(null);
   const [joining, setJoining] = useState<Joining[]>([]);
@@ -86,6 +91,9 @@ export default function AccessRequestsCard({ refreshKey = 0 }: { refreshKey?: nu
   }, []);
 
   useEffect(() => { void load(); }, [load, refreshKey]);
+
+  const count = loadError || waiting === null ? null : waiting.length + joining.length;
+  useEffect(() => { onCount?.(count); }, [onCount, count]);
 
   async function decide(r: Waiting, decision: 'approve' | 'decline') {
     if (busy || !online) return;

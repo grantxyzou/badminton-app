@@ -112,16 +112,14 @@ export const CONSOLE_HEIGHTS = {
   sessionList: 178,
   invite: 343,
   // The grouped lists (People / Money / Club / More, eyebrows included):
-  // re-measured 2026-11-18 at 430px with every row a first-come club with
-  // money and stringing on shows (Club link, Sign-in readiness, Ledger,
-  // E-transfers, Credit codes, E-transfer recipient, the seven Club rows,
-  // Metrics, Release notes, Missing from the catalog); 950 at 390px. A
-  // members-first club with money off lists 595.
-  settings: 926,
-  // Needs you: the eyebrow, then a list of TWO rows (48 + a 1px divider + 48)
-  // — the usual count, unpaid and dormant (measured 2026-10-28, 430px).
+  // re-measured 2027-01-01 at 430px with every row a first-come club with
+  // money and stringing on shows (Roster, Club link, Sign-in readiness, Ledger,
+  // E-transfers, Credit codes, E-transfer recipient, the eight Club rows,
+  // Metrics, Release notes, Missing from the catalog). A
+  // members-first club with money off lists about 330 less.
+  settings: 1024,
+  // The eyebrow over the attention cards, each of them a `tile`.
   needsYouEyebrow: 16.5,
-  needsYouList: 97,
 } as const;
 
 /**
@@ -132,7 +130,7 @@ export const CONSOLE_HEIGHTS = {
  */
 export function AdminTabSkeleton() {
   const tLoading = useTranslations('a11y');
-  // The console's order since 2026-11-04: the glance tiles first, then "This
+  // The console's order: the attention cards first, then "This
   // week" — the Session · Payments toggle and the session card, which the
   // toggle opens on.
   return (

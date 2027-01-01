@@ -1,0 +1,48 @@
+# Attention cards
+
+**Track:** admin cost-automation (North Star). Admin opens on what needs the organiser, so running the club takes less looking.
+**Status:** in-flight (step 1 built 2027-01-01)
+**Review on:** 2027-02-05 — is the top of Admin quiet when nothing is wrong? Is step 3 still wanted?
+
+> **Do not start step 3 (the AI) without Grant's explicit go-ahead.** It is a Level 2 item of [in-app-agent.md](in-app-agent.md).
+
+## Problem
+
+Grant, 2027-01-01, on a screenshot of Admin with a Birds tile reading "2, ~0 weeks left" above a row reading "Birds: reorder now":
+
+> "These 2 are the same thing. My goal, AI can create those at a glance cards at times when information and attention is needed"
+
+The tiles were always there whether or not they had anything to say, and the list under them repeated the one that did.
+
+## Kill criterion
+
+By the review date, if Admin shows a card most days that nobody acts on (dormant members is the likely one), that card's rule is removed or tightened. A top of screen that always has something on it is the old tiles again.
+
+## Non-goals
+
+- **The AI does not decide whether something is true.** Rules decide that a card exists and supply its number; a model could miss a payment or invent a count.
+- No new notifications. Those are [organiser-pager.md](organiser-pager.md).
+- No cards for players. This is the organiser's console.
+
+## Steps
+
+| Step | What changes | AI? |
+|---|---|---|
+| 1. Cards that come and go | The tiles and the list become one set of cards, one per thing to act on. Birds and Roster move to the menu. | No |
+| 2. More triggers | Sign-ups still closed, next session not created, a half-full session near its deadline. | No |
+| 3. The AI layer | Orders the cards, words them, and joins related ones ("Thursday is full and you have 2 tubes"). With no answer from the model, step 1's cards show as they are. | Yes |
+
+## Decisions
+
+- **2027-01-01: "Nothing needs you right now" is a claim**, so it shows only when every check came back and nobody is waiting to be let in. A failed check keeps the cards that loaded and says it could not check everything.
+- **2027-01-01: Birds and Roster became menu rows with their numbers**, so both still open on a quiet week. This supersedes "At a glance should be at the very top" (2026-11-04).
+- **2027-01-01: the cards and Profile's "N need you" read the same signals** (`lib/useAdminNeedsYou.ts`), so the count and the cards cannot disagree.
+
+## Shape
+
+| Piece | Where |
+|---|---|
+| The signals, each able to fail alone | `lib/useAdminNeedsYou.ts` |
+| The cards | `components/admin/CommandCenter/NeedsYouCards.tsx` |
+| Where they sit, and the menu rows | `components/admin/CommandCenter/CommandCenter.tsx` |
+| Tests | `__tests__/components/NeedsYouCards.test.tsx` |
