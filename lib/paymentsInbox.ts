@@ -299,6 +299,8 @@ export interface IngestResult {
   id: string;
   status: EtransferPayment['status'];
   duplicate: boolean;
+  /** Google vouched for the sender AND it was addressed to this club. Absent on a duplicate. */
+  authenticated?: boolean;
 }
 
 export async function ingestEmail(groupId: string, raw: RawInteracEmail): Promise<IngestResult> {
@@ -372,7 +374,7 @@ export async function ingestEmail(groupId: string, raw: RawInteracEmail): Promis
     });
     await touchLastReceived(groupId, now);
     await releaseHoldIfSettled(scope, decision.candidate.memberId);
-    return { id, status: fullyLanded ? 'matched' : 'review', duplicate: false };
+    return { id, status: fullyLanded ? 'matched' : 'review', duplicate: false, authenticated: parsed.authenticated };
   }
 
   await scope.create('payments', {
@@ -386,7 +388,7 @@ export async function ingestEmail(groupId: string, raw: RawInteracEmail): Promis
     })),
   });
   await touchLastReceived(groupId, now);
-  return { id, status: 'review', duplicate: false };
+  return { id, status: 'review', duplicate: false, authenticated: parsed.authenticated };
 }
 
 async function touchLastReceived(groupId: string, at: string): Promise<void> {

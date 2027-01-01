@@ -40,7 +40,7 @@ const ICONS: Record<Notice['type'], string> = {
   announcement: 'campaign',
   settle_up: 'payments',
   member_joined: 'group_add',
-  payment_review: 'rule',
+  payment_review: 'receipt_long',
   shuttles_low: 'inventory_2',
 };
 

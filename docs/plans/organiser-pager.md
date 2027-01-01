@@ -72,6 +72,7 @@ Before slice 2:
 - **2027-01-01: two alerts, not three.** Building it showed a problem report already emails the operator, and a report belongs to the deployment, not to a club, so it has no organisers to tell. It was dropped from the slice.
 - **2027-01-01: organisers only, as the join-request push.** Admins who are not organisers are not told.
 - **2027-01-01: one payment alert an hour per club.** Anyone can email a club's inbox something that looks like a transfer; the alert says "a payment is waiting", so one covers every row that lands in the hour.
+- **2027-01-01: only an authenticated e-transfer alerts, and a card row from another club's Stripe account never does** (security review of the slice). An unauthenticated email still lands in the inbox; it does not ring phones or fill the Notifications page. The Stripe webhook does not wait on the alert.
 - **2027-01-01: shuttles alert once per crossing.** The stamp is cleared when stock is back above the line, so a club that stays low is told once, not every hour.
 - **2027-01-01: no push outside 10 a.m. to 8 p.m. Vancouver**, the payments run's window. A payment that lands at night still writes its notice; the shuttle check waits for the next daytime tick.
 - **2027-01-01: the stamp is written before the send**, the tick's rule: a crash can miss an alert and cannot double one.

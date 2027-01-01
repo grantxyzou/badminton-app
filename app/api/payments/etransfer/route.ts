@@ -60,8 +60,11 @@ export async function POST(req: NextRequest) {
       to: to ?? undefined,
       owner: owner ?? undefined,
     });
-    // A new row nobody could match: tell the organisers. Best-effort, never throws.
-    if (result.status === 'review' && !result.duplicate) await alertPaymentReview(groupId);
+    // A new row nobody could match: tell the organisers. Best-effort, never
+    // throws. Only for an AUTHENTICATED email: anyone can send the club's
+    // inbox something shaped like a transfer, and that must not ring phones
+    // or crowd the Notifications page. The row still waits in the inbox.
+    if (result.status === 'review' && !result.duplicate && result.authenticated) await alertPaymentReview(groupId);
     return NextResponse.json({ ok: true, status: result.status, duplicate: result.duplicate });
   } catch (err) {
     console.error('POST /api/payments/etransfer failed', err);

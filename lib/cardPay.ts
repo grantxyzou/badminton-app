@@ -426,8 +426,11 @@ async function fileCardReview(
     if (!isConflict(err)) throw err; // already filed by an earlier delivery
     return;
   }
-  // Newly filed: tell the organisers. Best-effort, never throws.
-  await alertPaymentReview(groupId);
+  // Newly filed: tell the organisers. Not awaited: it never throws, and a
+  // slow push must not hold Stripe's 2xx. NOT for an account mismatch: that
+  // row is written from another Stripe account's event, so alerting on it
+  // would let one club's organiser ring another club's phones.
+  if (input.reason !== 'card_account_mismatch') void alertPaymentReview(groupId);
 }
 
 // ── The webhook ─────────────────────────────────────────────────────────────

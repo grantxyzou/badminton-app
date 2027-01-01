@@ -146,6 +146,14 @@ describe('a forwarded e-transfer nobody can match', () => {
     expect(await again.json()).toMatchObject({ duplicate: true });
     expect(notices('payment_review')).toHaveLength(1);
   });
+
+  it('files an unauthenticated email for review and alerts nobody', async () => {
+    const key = await mintPaymentsKey('bpm');
+    const res = await inbound(makeRequest('POST', 'http://localhost:3000/api/payments/etransfer', { ...email('forged'), authResults: 'mx.google.com; dkim=fail; spf=fail; dmarc=fail' }, { 'x-payments-key': key }));
+    expect(await res.json()).toMatchObject({ status: 'review', duplicate: false });
+    expect(notices('payment_review')).toHaveLength(0);
+    expect(sent).toHaveLength(0);
+  });
 });
 
 describe('runShuttleAlert', () => {
