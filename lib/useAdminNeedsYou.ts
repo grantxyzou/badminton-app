@@ -30,7 +30,7 @@ export interface AdminNeedsYou {
    * says "3 need you" and the admin should land on the three, not hunt for
    * them. `null` exactly when `needsYou` is.
    */
-  breakdown: { unpaid: number; birds: BirdReorder | null; dormant: number } | null;
+  breakdown: { unpaid: number; inbox: number; birds: BirdReorder | null; dormant: number } | null;
   loadError: boolean;
 }
 
@@ -61,6 +61,8 @@ export function benchSignals(rows: BenchRow[], today = todayIso()): { waiting: n
  *
  * Signals, unchanged from the hero so the number means the same thing:
  *   - anyone unpaid in the active session
+ *   - a payment waiting in the Payments inbox (2027-01-01: an alert said "a
+ *     payment needs a look" and the list here did not mention it)
  *   - bird stock at or under four sessions of burn
  *   - any dormant member
  *   - a stringing request nobody has taken, or a job past its ready-by date
@@ -97,11 +99,12 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
         // reads the jobs, in the same commit as this card; `sharedFetch` makes
         // that one request each while it is in flight (lib/sharedRead.ts).
         // Nothing else on the screen asks for the whole-history players path.
-        const [playersRes, birdsRes, membersRes, benchRes] = await Promise.all([
+        const [playersRes, birdsRes, membersRes, benchRes, inboxRes] = await Promise.all([
           fetch(`${BASE}/api/players?all=true`, { cache: 'no-store' }),
           sharedFetch('/api/birds'),
           sharedFetch('/api/members'),
           sharedFetch('/api/stringing/jobs'),
+          sharedFetch('/api/admin/payments?count=1'),
         ]);
         if (cancelled) return;
         // A new group has no session yet: nobody can be unpaid, and that is
@@ -133,6 +136,16 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
             benchRows = null;
           }
         }
+        // The inbox fails open too: its own page reports a failed read.
+        let inbox = 0;
+        if (inboxRes.ok) {
+          try {
+            const d = (await inboxRes.json()) as { waiting?: unknown };
+            if (typeof d.waiting === 'number') inbox = d.waiting;
+          } catch {
+            /* no count */
+          }
+        }
         if (cancelled) return;
 
         const active = players.filter((p) => !p.removed && !p.waitlisted);
@@ -151,10 +164,10 @@ export function useAdminNeedsYou(enabled: boolean, refreshKey = 0): AdminNeedsYo
 
         const bench = benchRows && !benchOff ? benchSignals(benchRows) : null;
         setStringing(bench);
-        setBreakdown({ unpaid, birds: reorder, dormant });
+        setBreakdown({ unpaid, inbox, birds: reorder, dormant });
 
         setNeedsYou(
-          [unpaid > 0, birdsLow, dormant > 0, bench !== null && bench.waiting + bench.late > 0]
+          [unpaid > 0, inbox > 0, birdsLow, dormant > 0, bench !== null && bench.waiting + bench.late > 0]
             .filter(Boolean).length,
         );
         // Profile now shows a failure, so a success on a later run (the row

@@ -33,6 +33,7 @@ import ClubNameEditor from './CommandCenter/ClubNameEditor';
 import { isFlagOn } from '@/lib/flags';
 import { TabActiveContext, useTabActive, useTabReturn } from '@/lib/tabActivity';
 import { usePageBack } from '@/lib/pageStack';
+import { takeAdminView } from '@/lib/adminView';
 import { popView, pushView, topView } from '@/lib/viewTrail';
 import { useTrailScroll } from '@/lib/trailScroll';
 
@@ -98,7 +99,9 @@ export default function AdminDashboard({ onExit }: { onExit: () => void }) {
   // Restored after mount, never in the initializer (the HomeShell rule:
   // sessionStorage during hydration is a mismatch).
   useEffect(() => {
-    const saved = readTrail();
+    // A tapped organiser alert names its page, over whatever was open before.
+    const asked = takeAdminView();
+    const saved = asked ? [asked] : readTrail();
     if (saved.length > 0) setTrail(saved);
   }, []);
   useEffect(() => { storeTrail(trail); }, [trail]);

@@ -67,7 +67,9 @@ describe('alertPaymentReview', () => {
     expect(notices('payment_review').map((n) => n.memberId)).toEqual([owner.id]);
     expect(sent).toHaveLength(1);
     expect(sent[0].ids).toEqual([owner.id]);
-    expect(sent[0].payload.url).toMatch(/\/\?tab=admin$/);
+    expect(sent[0].payload.url).toMatch(/\/\?tab=admin&view=etransfers$/);
+    // Told apart from a member's own push on a lock screen.
+    expect(sent[0].payload.title).toMatch(/^Organiser: /);
     expect(sent[0].payload.tag).toBe('payment-review');
   });
 

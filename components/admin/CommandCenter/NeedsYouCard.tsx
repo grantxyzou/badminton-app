@@ -18,12 +18,14 @@ import { useRevealReady } from '@/components/primitives/Reveal';
 export default function NeedsYouCard({
   refreshKey,
   onOpenPayments,
+  onOpenInbox,
   onOpenBirds,
   onOpenDormant,
   onOpenBench,
 }: {
   refreshKey: number;
   onOpenPayments: () => void;
+  onOpenInbox: () => void;
   onOpenBirds: () => void;
   onOpenDormant: () => void;
   onOpenBench: () => void;
@@ -43,6 +45,9 @@ export default function NeedsYouCard({
   }
 
   const rows: SettingsRow[] = [];
+  if (breakdown.inbox > 0) {
+    rows.push({ icon: 'receipt_long', label: `${breakdown.inbox} ${breakdown.inbox === 1 ? 'payment' : 'payments'} to look at`, accent: true, onClick: onOpenInbox });
+  }
   if (breakdown.unpaid > 0) {
     rows.push({ icon: 'payments', label: `${breakdown.unpaid} unpaid this session`, accent: true, onClick: onOpenPayments });
   }

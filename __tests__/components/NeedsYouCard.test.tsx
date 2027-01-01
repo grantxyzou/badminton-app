@@ -15,10 +15,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stub(o: { players?: unknown[]; birds?: unknown; members?: unknown[]; jobs?: unknown[] }) {
+function stub(o: { players?: unknown[]; birds?: unknown; members?: unknown[]; jobs?: unknown[]; waiting?: number }) {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes('/api/stringing/jobs')) return new Response(JSON.stringify({ jobs: o.jobs ?? [] }), { status: 200 });
+    if (url.includes('/api/admin/payments')) return new Response(JSON.stringify({ configured: true, waiting: o.waiting ?? 0 }), { status: 200 });
     if (url.includes('/api/players')) return new Response(JSON.stringify(o.players ?? []), { status: 200 });
     if (url.includes('/api/birds')) return new Response(JSON.stringify(o.birds ?? { currentStock: 20, burnPerSession: 2 }), { status: 200 });
     if (url.includes('/api/members')) return new Response(JSON.stringify(o.members ?? []), { status: 200 });
@@ -26,7 +27,7 @@ function stub(o: { players?: unknown[]; birds?: unknown; members?: unknown[]; jo
   }));
 }
 
-const handlers = () => ({ onOpenPayments: vi.fn(), onOpenBirds: vi.fn(), onOpenDormant: vi.fn(), onOpenBench: vi.fn() });
+const handlers = () => ({ onOpenPayments: vi.fn(), onOpenInbox: vi.fn(), onOpenBirds: vi.fn(), onOpenDormant: vi.fn(), onOpenBench: vi.fn() });
 
 describe('<NeedsYouCard />', () => {
   it('lists each signal Profile counts, and each row goes to its fix', async () => {
@@ -44,6 +45,15 @@ describe('<NeedsYouCard />', () => {
     expect(h.onOpenPayments).toHaveBeenCalled();
     expect(h.onOpenBirds).toHaveBeenCalled();
     expect(h.onOpenBench).toHaveBeenCalled();
+  });
+
+  it('lists a payment waiting in the inbox, and the row opens the inbox', async () => {
+    stub({ waiting: 1 });
+    const h = handlers();
+    render(<NeedsYouCard refreshKey={0} {...h} />);
+    fireEvent.click(await screen.findByText('1 payment to look at'));
+    expect(h.onOpenInbox).toHaveBeenCalled();
+    expect(h.onOpenPayments).not.toHaveBeenCalled();
   });
 
   it('counts nobody unpaid for a club that collects its money outside the app', async () => {

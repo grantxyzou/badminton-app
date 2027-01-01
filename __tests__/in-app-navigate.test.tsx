@@ -26,14 +26,14 @@ describe('routeInApp', () => {
     const { seen, off } = capture();
     expect(routeInApp(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/`)).toBe(true);
     off();
-    expect(seen).toEqual([{ tab: null, game: null }]);
+    expect(seen).toEqual([{ tab: null, game: null, view: null }]);
   });
 
   it('carries the tab an access-request notification asks for', () => {
     const { seen, off } = capture();
     expect(routeInApp(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/?tab=admin`)).toBe(true);
     off();
-    expect(seen).toEqual([{ tab: 'admin', game: null }]);
+    expect(seen).toEqual([{ tab: 'admin', game: null, view: null }]);
   });
 
   it('another route is NOT in-app: it has to load as a page', () => {
@@ -57,7 +57,7 @@ describe('useInAppNavigation', () => {
     const onNavigate = vi.fn();
     renderHook(() => useInAppNavigation(onNavigate));
     routeInApp(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/?tab=players`);
-    expect(onNavigate).toHaveBeenCalledWith({ tab: 'players', game: null });
+    expect(onNavigate).toHaveBeenCalledWith({ tab: 'players', game: null, view: null });
   });
 });
 

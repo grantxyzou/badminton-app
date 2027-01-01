@@ -130,7 +130,19 @@ describe('NotificationsPage', () => {
     fireEvent.click((await screen.findByText('A payment needs a look')).closest('button')!);
     fireEvent.click(screen.getByText('Shuttles are running low').closest('button')!);
     expect(screen.getByText("It's waiting in the Payments inbox.")).toBeDefined();
-    expect(onNavigate.mock.calls).toEqual([['admin'], ['admin']]);
+    expect(onNavigate.mock.calls).toEqual([['admin', 'etransfers'], ['admin', 'birds']]);
+  });
+
+  it('marks an organiser alert, and only an alert, with the Organiser pill', async () => {
+    listBody = {
+      notices: [{ id: 'o1', type: 'shuttles_low', at: '2026-11-03T07:00:00.000Z' }, ...NOTICES],
+      unread: 0,
+      seenAt: '2026-11-05T00:00:00.000Z',
+    };
+    wrap(<NotificationsPage onBack={vi.fn()} onNavigate={vi.fn()} push={push} isAdmin migrateOn={false} />);
+    const alert = (await screen.findByText('Shuttles are running low')).closest('button')!;
+    expect(within(alert).getByText('Organiser')).toBeDefined();
+    expect(screen.getAllByText('Organiser')).toHaveLength(1);
   });
 
   it('shows the bell pressed while its page is open, and a tap closes it', async () => {

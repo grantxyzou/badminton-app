@@ -799,7 +799,7 @@ describe('the strip asks when there is no racket to match', () => {
     expect(strip.textContent).toBe('sports_tennisFor your Yonex Astrox 88D ProRate your skills on Stats and the strings that suit it will glowGo to Stats');
     fireEvent.click(within(strip).getByRole('button', { name: 'Go to Stats' }));
     window.removeEventListener('bpm:navigate', onNav);
-    expect(seen).toEqual([{ tab: 'skills', game: null }]);
+    expect(seen).toEqual([{ tab: 'skills', game: null, view: null }]);
   });
 
   it('asks for nothing when the server names nothing to ask (a typed-in racket, a refusal)', async () => {
