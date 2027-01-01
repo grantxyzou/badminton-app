@@ -59,7 +59,6 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
   /* What needs somebody (lib/useAdminNeedsYou.ts): the cards at the top, and
      the numbers on the menu's Birds, Roster and Stringing bench rows. */
   const signals = useAdminNeedsYou(true, composedRefresh);
-  const [requestsWaiting, setRequestsWaiting] = useState<number | null>(null);
   /* The bench row's count: requests nobody has taken, jobs past their date.
      `null` while unknown — the row never says "0 waiting" off a dead fetch
      (audit 2026-10-11, finding 04). */
@@ -295,7 +294,7 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
           sections, the always-there "At a glance" tiles over a "Needs you"
           list, until Birds read twice on one screen (Grant, 2027-01-01). */}
       <RevealSlot canBeEmpty placeholder={null}>
-        <AccessRequestsCard refreshKey={composedRefresh} onCount={setRequestsWaiting} />
+        <AccessRequestsCard refreshKey={composedRefresh} />
       </RevealSlot>
       {/* Holds its place: space-less, it arrived ~1.5s into a cold open ABOVE
           "This week" and shoved it down (Grant's phone recording, 2026-10-28). */}
@@ -313,7 +312,6 @@ export default function CommandCenter({ refreshKey, setView, onExit, onOpenDorma
       >
         <NeedsYouCards
           signals={signals}
-          requestsWaiting={requestsWaiting}
           onRetry={() => setLocalRefresh((n) => n + 1)}
           onOpenInbox={() => setView('etransfers')}
           onOpenPayments={() => {

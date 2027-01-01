@@ -38,7 +38,7 @@ export interface AdminNeedsYou {
     dormant: number | null;
     roster: { active: number; total: number } | null;
   } | null;
-  /** Some check failed, so "nothing needs you" cannot be said. */
+  /** Some check failed, so an empty top of Admin would be a lie. */
   incomplete: boolean;
   /** A check was refused: the admin session is gone, and only signing in helps. */
   refused: boolean;

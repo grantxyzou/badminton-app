@@ -1,7 +1,8 @@
 'use client';
 
+import AIBadge from '@/components/primitives/AIBadge';
 import ProfileEyebrow from '@/components/primitives/ProfileEyebrow';
-import StateCard, { StateLink } from '@/components/primitives/StateCard';
+import { StateLink } from '@/components/primitives/StateCard';
 import { useRevealReady } from '@/components/primitives/Reveal';
 import type { AdminNeedsYou } from '@/lib/useAdminNeedsYou';
 
@@ -16,9 +17,10 @@ import type { AdminNeedsYou } from '@/lib/useAdminNeedsYou';
  * RULES decide that a card exists and what its number is
  * (`lib/useAdminNeedsYou.ts`, the same signals Profile counts).
  *
- * "Nothing needs you" is a CLAIM, so it is made only when every check came
- * back and nobody is waiting to be let in. A check that failed says so beside
- * the cards that did load.
+ * With nothing to act on there is NO SECTION, heading included (Grant,
+ * 2027-01-01, on a "Nothing needs you right now." line: "Dont show"). That
+ * silence has to be trustworthy, so a check that failed says so, beside the
+ * cards that did load.
  */
 interface Card {
   key: string;
@@ -40,7 +42,6 @@ function shuttlesLeft(stock: number, weeks: number | null): string {
 
 export default function NeedsYouCards({
   signals,
-  requestsWaiting,
   onRetry,
   onOpenInbox,
   onOpenPayments,
@@ -49,8 +50,6 @@ export default function NeedsYouCards({
   onOpenDormant,
 }: {
   signals: AdminNeedsYou;
-  /** People asking to be let in, whose own card sits above this; `null` unknown. */
-  requestsWaiting: number | null;
   onRetry: () => void;
   onOpenInbox: () => void;
   onOpenPayments: () => void;
@@ -82,14 +81,17 @@ export default function NeedsYouCards({
   if (dormant) cards.push({ key: 'dormant', icon: 'group', title: 'Dormant', big: dormant, small: dormant === 1 ? 'member' : 'members', onClick: onOpenDormant });
 
   const quiet = cards.length === 0 && !incomplete;
-  // Somebody is waiting above, or might be: their card speaks for itself.
-  const silent = quiet && requestsWaiting !== 0;
-  useRevealReady(breakdown !== null, silent);
-  if (!breakdown || silent) return null;
+  useRevealReady(breakdown !== null, quiet);
+  if (!breakdown || quiet) return null;
 
   return (
     <section aria-label="Needs you" className="flex flex-col gap-2">
-      <ProfileEyebrow>Needs you</ProfileEyebrow>
+      {/* The app picked these, by rule: the label says so and never "AI
+          generated" (the owner's call, recorded in `AIBadge`). */}
+      <div className="flex items-baseline gap-2">
+        <ProfileEyebrow>Needs you</ProfileEyebrow>
+        {cards.length > 0 && <AIBadge label="Picked out by the app">AI</AIBadge>}
+      </div>
       {cards.length > 0 && (
         <div className="cc-dgrid">
           {cards.map((c) => (
@@ -104,18 +106,14 @@ export default function NeedsYouCards({
           ))}
         </div>
       )}
-      {quiet && (
-        <p className="fs-md" style={{ margin: 0, paddingLeft: 'var(--space-1)', color: 'var(--text-secondary)' }}>Nothing needs you right now.</p>
-      )}
       {incomplete && (
-        <StateCard
-          tone={refused ? 'warn' : 'danger'}
-          icon="warning"
-          title={cards.length > 0 ? 'There may be more' : 'Needs you'}
-          message={refused
+        // One line, not a card: it is a footnote to the cards above it (Grant,
+        // 2027-01-01, on a red card twice the height of its one sentence).
+        <p className="fs-sm" data-tone={refused ? 'warn' : 'danger'} role="alert" style={{ margin: '0 var(--space-1)', color: 'var(--text-secondary)' }}>
+          {refused
             ? <>Session expired. <StateLink onClick={() => window.location.reload()}>Reload</StateLink></>
             : <>Couldn&apos;t check everything. <StateLink onClick={onRetry}>Try again</StateLink></>}
-        />
+        </p>
       )}
     </section>
   );

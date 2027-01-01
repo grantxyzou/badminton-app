@@ -5,11 +5,14 @@ import type { ReactNode } from 'react';
  *
  * Says "a model wrote this", and it is the ONLY thing that says it.
  *
- * ONE WIDER USE, by the owner's call (Grant, 2026-11-19): the strings map's
+ * TWO WIDER USES, by the owner's call. Grant, 2026-11-19: the strings map's
  * "For your <racket>" strip wears it, and the dots it recommends wear the
  * same rim (`.map-dot-ai`). That match comes from the app's pairing engine
  * (rules over the member's racket and skill ratings), not from a language
  * model, so its label says "matched by the app", never "AI generated".
+ *
+ * Grant, 2027-01-01: the "Needs you" heading at the top of Admin, whose
+ * cards rules pick too; its label says "Picked out by the app".
  *
  * The rim
  * used to be worn by the whole insight card as well (`.insight-rim`), which

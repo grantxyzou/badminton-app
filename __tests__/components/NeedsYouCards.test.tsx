@@ -35,9 +35,9 @@ function stub(o: Over) {
 
 const handlers = () => ({ onOpenInbox: vi.fn(), onOpenPayments: vi.fn(), onOpenBirds: vi.fn(), onOpenDormant: vi.fn(), onOpenBench: vi.fn() });
 
-function Console({ requests = 0, ...h }: ReturnType<typeof handlers> & { requests?: number | null }) {
+function Console(h: ReturnType<typeof handlers>) {
   const [n, setN] = useState(0);
-  return <NeedsYouCards signals={useAdminNeedsYou(true, n)} requestsWaiting={requests} onRetry={() => setN((x) => x + 1)} {...h} />;
+  return <NeedsYouCards signals={useAdminNeedsYou(true, n)} onRetry={() => setN((x) => x + 1)} {...h} />;
 }
 
 const card = (name: RegExp) => screen.findByRole('button', { name });
@@ -54,27 +54,20 @@ describe('<NeedsYouCards />', () => {
     const h = handlers();
     render(<Console {...h} />);
     fireEvent.click(await card(/Payments.*2.*to look at/));
+    // Rules picked these, so the badge never claims a model wrote them.
+    expect(screen.getByLabelText('Picked out by the app').textContent).toBe('AI');
     fireEvent.click(await card(/Unpaid.*3.*this session/));
     fireEvent.click(await card(/Birds: reorder now.*1.*less than a week left/));
     fireEvent.click(await card(/Stringing bench.*1 waiting/));
     for (const fn of [h.onOpenInbox, h.onOpenPayments, h.onOpenBirds, h.onOpenBench]) expect(fn).toHaveBeenCalledTimes(1);
     expect(h.onOpenDormant).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Nothing needs you/)).toBeNull();
   });
 
-  it('has no card for shuttles that are fine, and says so when all is quiet', async () => {
+  it('shows nothing at all, heading included, when nothing needs anyone', async () => {
     stub({ players: [{ paid: true }] });
-    render(<Console {...handlers()} />);
-    expect(await screen.findByText('Nothing needs you right now.')).toBeDefined();
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-  });
-
-  it('does not say "nothing" while somebody is waiting to be let in, or might be', async () => {
-    stub({});
-    const { container, rerender } = render(<Console {...handlers()} requests={1} />);
+    const { container } = render(<Console {...handlers()} />);
     await settle();
-    expect(container.textContent).toBe('');
-    rerender(<Console {...handlers()} requests={null} />);
+    expect(fetch).toHaveBeenCalled();
     expect(container.textContent).toBe('');
   });
 
@@ -82,7 +75,6 @@ describe('<NeedsYouCards />', () => {
     stub({ status: { [path]: 500 } });
     render(<Console {...handlers()} />);
     expect(await screen.findByText(/Couldn.t check everything/)).toBeDefined();
-    expect(screen.queryByText(/Nothing needs you/)).toBeNull();
   });
 
   it('one failed check keeps the other cards, and Try again runs it again', async () => {
@@ -106,8 +98,9 @@ describe('<NeedsYouCards />', () => {
 
   it('a bench that is switched off (404) is not a failed check', async () => {
     stub({ status: { jobs: 404 } });
-    render(<Console {...handlers()} />);
-    expect(await screen.findByText('Nothing needs you right now.')).toBeDefined();
+    const { container } = render(<Console {...handlers()} />);
+    await settle();
+    expect(container.textContent).toBe('');
   });
 
   it('counts no money for a club that collects it outside the app', async () => {

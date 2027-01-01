@@ -6603,9 +6603,17 @@ input[type="range"].reel-hue:focus-visible {
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
 }
-/* Admin draws as many cards as there are things to act on, so an odd last one
-   takes the whole row rather than leaving a hole beside it. */
-.cc-dgrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Admin draws as many cards as there are things to act on. An odd last one
+   has the row to itself, so it lies down: one short line, its number at the
+   end, not a tall card that is mostly empty (Grant, 2027-01-01). */
+.cc-dgrid > .cc-dcard:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: baseline;
+  min-height: 0;
+  padding-block: var(--space-4);
+}
+.cc-dgrid > .cc-dcard:last-child:nth-child(odd) .htitle { margin-right: auto; }
 .cc-dcard {
   /* 16px, not the 12px inner-row rung. .cc-dcard is a TIER 1 page-level
      surface (see the tier note above) carrying a 26px stat number -- the

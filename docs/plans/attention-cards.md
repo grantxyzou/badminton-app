@@ -34,7 +34,9 @@ By the review date, if Admin shows a card most days that nobody acts on (dormant
 
 ## Decisions
 
-- **2027-01-01: "Nothing needs you right now" is a claim**, so it shows only when every check came back and nobody is waiting to be let in. A failed check keeps the cards that loaded and says it could not check everything.
+- **2027-01-01: a quiet week shows nothing, heading included.** The first cut said "Nothing needs you right now."; Grant: "Dont show". A failed check still speaks up, keeping the cards that loaded, or the silence could not be trusted.
+- **2027-01-01: the heading wears the AI badge** (Grant, on a screenshot of the cards: "AI tag"). Rules pick the cards, so its label says "Picked out by the app", as the strings map's does, until step 3 puts a model behind them.
+- **2027-01-01: size follows what there is to say** (Grant, on a lone full-width card over a red error card: "the size is unesscary"). A card with the row to itself is one short line, and a failed check is a line of text.
 - **2027-01-01: Birds and Roster became menu rows with their numbers**, so both still open on a quiet week. This supersedes "At a glance should be at the very top" (2026-11-04).
 - **2027-01-01: the cards and Profile's "N need you" read the same signals** (`lib/useAdminNeedsYou.ts`), so the count and the cards cannot disagree.
 
