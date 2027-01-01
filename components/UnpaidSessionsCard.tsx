@@ -6,6 +6,8 @@ import { BALANCE_EVENT, announceBalanceChanged } from '@/lib/balanceRefresh';
 import { hasNativePlugin, isNative } from '@/lib/native';
 import CardPaySheet from './payments/CardPaySheet';
 import EtransferCopy from './payments/EtransferCopy';
+import BillNoteLine from './payments/BillNoteLine';
+import type { BillNote } from '@/lib/billNote';
 import { creditWouldPay } from './profile/useBalance';
 import { useTranslations, useFormatter } from 'next-intl';
 import ErrorState from './primitives/ErrorState';
@@ -69,6 +71,8 @@ interface UnpaidData {
   cardPay?: boolean;
   /** The club's card fee on credit cards, when it charges one (docs/plans/card-surcharge.md). */
   cardFee?: { bps: number } | null;
+  /** Why the newest bill differs from the one before (docs/plans/organiser-assistant.md). */
+  billNote?: BillNote | null;
 }
 
 function fmtMoney(n: number): string {
@@ -449,8 +453,8 @@ export default function UnpaidSessionsCard({ name, variant = 'profile', onSignIn
                 </p>
               )}
               {lineItems.map((s) => (
+                <div key={s.playerId ?? s.sessionId} className="flex flex-col gap-1">
                 <div
-                  key={s.playerId ?? s.sessionId}
                   style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 'var(--space-3)' }}
                 >
                   <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-muted)' }}>
@@ -461,6 +465,8 @@ export default function UnpaidSessionsCard({ name, variant = 'profile', onSignIn
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-md, 14px)', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                     {fmtMoney(s.owedAmount)}
                   </span>
+                </div>
+                {data.billNote?.sessionId === s.sessionId && !s.guestName && <BillNoteLine note={data.billNote} />}
                 </div>
               ))}
             </div>

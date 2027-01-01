@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BALANCE_EVENT } from '@/lib/balanceRefresh';
 import { sharedFetch } from '@/lib/sharedRead';
+import type { BillNote } from '@/lib/billNote';
 import { unpaidPath } from '@/components/UnpaidSessionsCard';
 
 /** One owed session line, as `GET /api/players/unpaid` sends it. */
@@ -35,6 +36,8 @@ export interface BalanceData {
   payTo?: { name: string; email: string } | null;
   /** The memo to paste with the e-transfer (docs/plans/payment-order.md). */
   memo?: string | null;
+  /** Why the newest bill differs from the one before (docs/plans/organiser-assistant.md). */
+  billNote?: BillNote | null;
 }
 
 export interface UseBalance {

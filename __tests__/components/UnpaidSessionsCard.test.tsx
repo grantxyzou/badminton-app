@@ -47,6 +47,28 @@ describe('<UnpaidSessionsCard />', () => {
     expect(screen.getByText('$22.50')).toBeTruthy();
   });
 
+  it('says why the newest share changed, under its own line only (docs/plans/organiser-assistant.md)', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(async () =>
+      new Response(
+        JSON.stringify({
+          totalOwed: 25, sessionCount: 2,
+          sessions: [
+            { sessionId: 's2', playerId: 'r2', date: '2026-06-08T19:00:00-04:00', owedAmount: 13, settled: true },
+            { sessionId: 's2', playerId: 'g2', guestName: 'Kento', date: '2026-06-08T19:00:00-04:00', owedAmount: 13, settled: true },
+            { sessionId: 's1', playerId: 'r1', date: '2026-06-01T19:00:00-04:00', owedAmount: 12, settled: true },
+          ],
+          billNote: { sessionId: 's2', deltaCents: 120, since: '2026-06-01T20:00:00-07:00', en: 'One player was covered.', zh: '有人的费用由大家分摊。' },
+        }),
+        { status: 200 },
+      ),
+    );
+    wrap(<UnpaidSessionsCard name="Lin" />);
+    const notes = await screen.findAllByTestId('bill-note');
+    expect(notes).toHaveLength(1);
+    expect(notes[0].textContent).toContain('+$1.20 from Jun 1 · One player was covered.');
+    expect(screen.getByLabelText('Written by AI')).toBeTruthy();
+  });
+
   it('a part-paid line shows what is left and "paid $30 of $45" (docs/plans/paid-amount.md)', async () => {
     vi.spyOn(global, 'fetch').mockImplementation(async () =>
       new Response(

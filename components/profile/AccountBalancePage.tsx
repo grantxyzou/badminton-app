@@ -13,6 +13,7 @@ import { showTopToast } from '@/lib/topToast';
 import { useOnline } from '@/lib/useOnline';
 import { fmtCents } from './GiftCardsPage';
 import PaymentsChart from './PaymentsChart';
+import BillNoteLine from '@/components/payments/BillNoteLine';
 import EtransferCopy from '@/components/payments/EtransferCopy';
 import { creditWouldPay, type OwedSessionLine, type OwedStringingLine, type UseBalance } from './useBalance';
 import type { UseCredit } from './useCredit';
@@ -159,6 +160,7 @@ export default function AccountBalancePage({ balance, credit, onBack }: Props) {
                   <span className="money-row__text">
                     <span className="money-row__title">{title(line)}</span>
                     <span className="money-row__sub">{subtitle(line)}</span>
+                    {line.kind === 'session' && !line.s.guestName && data.billNote?.sessionId === line.s.sessionId && <BillNoteLine note={data.billNote} />}
                   </span>
                   <span className="money-row__amount">{fmtCents(line.cents)}</span>
                 </li>

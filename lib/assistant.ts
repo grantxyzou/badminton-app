@@ -4,12 +4,14 @@
  *
  * The app works out every number and every choice; the model picks among the
  * choices and words the result. So a job hands over FACTS (numbers and fixed
- * words only, never a name or text somebody typed), a schema, and a `check`
+ * words only, never a name or text somebody typed; the one exception is
+ * `payer`, which compares names and may answer only with a label), a schema, and a `check`
  * that throws away any reply the facts do not support. Every way this can go
  * wrong (no key, over the allowance, a timeout, a refusal, a reply that fails
  * its check) is the same `null`, and the screen stands without it.
  *
- * One cached answer per club per job, keyed on the facts: reopening Admin asks
+ * One cached answer per club per job (per `subject`, where a job has several
+ * open at once), keyed on the facts: reopening Admin asks
  * nothing new, and a refused reply waits an hour before the same facts ask again.
  */
 import { createHash } from 'crypto';
@@ -19,7 +21,7 @@ import { takeClubAiCall } from './aiBudget';
 import { groupDocId, groupScope } from './groupScope';
 import { ensureClubSettings } from './stringingShop';
 
-export type AssistantJob = 'week' | 'next-session' | 'open-signups' | 'nudge';
+export type AssistantJob = 'week' | 'next-session' | 'open-signups' | 'nudge' | 'bill' | 'payer';
 
 const ASSIST_KIND = 'assist';
 /** Thinking counts against this too; the answers themselves are one sentence. */
@@ -39,26 +41,28 @@ interface AssistDoc {
 const RULES = `You help the organiser of a casual badminton club. You are given facts as JSON.
 - Use only those facts. Never invent or work out a number: every number you write must appear in them, as digits.
 - Never claim that anything not in the facts is fine, done or missing.
-- Plain, short English. No greeting, emoji, exclamation mark or money.`;
+- Plain and short, in English unless the task asks for another language. No greeting, emoji, exclamation mark or money.`;
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: TIMEOUT_MS, maxRetries: 1 });
 
 export async function askAssistant<T>(opts: {
   groupId: string;
   job: AssistantJob;
+  /** What this answer is about, when two can be open side by side: each keeps its own. */
+  subject?: string;
   instructions: string;
   facts: Record<string, unknown>;
   schema: Record<string, unknown>;
   /** The reply as `T`, or `null` when the facts do not support it. */
   check: (reply: unknown) => T | null;
 }): Promise<T | null> {
-  const { groupId, job, instructions, facts, schema, check } = opts;
+  const { groupId, job, subject, instructions, facts, schema, check } = opts;
   if (!process.env.ANTHROPIC_API_KEY) return null;
 
   const system = `${RULES}\n\n${instructions}`;
   const content = JSON.stringify(facts);
   const key = createHash('sha256').update(JSON.stringify([ASSISTANT_MODEL, system, schema, content])).digest('hex');
-  const id = groupDocId(groupId, `${ASSIST_KIND}-${job}`);
+  const id = groupDocId(groupId, `${ASSIST_KIND}-${job}${subject ? `-${subject}` : ''}`);
   const scope = groupScope(groupId);
 
   try {

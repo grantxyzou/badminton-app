@@ -6,6 +6,7 @@ import { isAdminAuthedWithMember, unauthorized } from '@/lib/auth';
 import { costSplit, isResplitCovered } from '@/lib/sessionCost';
 import { ACTIVE_PLAYERS_WHERE } from '@/lib/capacity';
 import { mirrorSettle, mirrorUnsettle } from '@/lib/ledgerMirror';
+import { writeBillNote } from '@/lib/billNote';
 import type { Player, Session, SettledSnapshot } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -193,6 +194,8 @@ export async function POST(req: NextRequest) {
     // The ledger mirror (docs/plans/payments.md, Phase 2): a charge per row
     // and the court cost, after the rows are saved; never fails the settle.
     await mirrorSettle(scope, updatedSession, snapshot, stampedRows);
+    // Why this share differs from the last one. Not waited for: it asks a model, and never throws.
+    void writeBillNote(scope.groupId, updatedSession);
 
     return NextResponse.json({
       sessionId,

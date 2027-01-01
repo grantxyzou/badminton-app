@@ -11,6 +11,7 @@ import { clubTakesCards } from '@/lib/cardPay';
 import { memberCardFee } from '@/lib/cardSurcharge';
 import { readGroup } from '@/lib/groups';
 import { memberMemo } from '@/lib/receiptTemplate';
+import { readBillNote } from '@/lib/billNote';
 
 export const dynamic = 'force-dynamic';
 
@@ -91,6 +92,8 @@ export async function GET(req: NextRequest) {
     // One owner for "what does this person owe" (lib/owedBalance.ts), shared
     // with the e-transfer matcher so a payment of exactly this total matches.
     const { sessions: unpaid, stringing } = await computeOwed(scope, identity);
+    // Why the newest bill differs from the one before; written at settle, so this is two point reads.
+    const noteRead = readBillNote(scope, unpaid);
     const sessionsOwed = round2(unpaid.reduce((sum, s) => sum + s.owedAmount, 0));
     const stringingOwed = stringingTotal(stringing);
     const totalOwed = round2(sessionsOwed + stringingOwed);
@@ -136,6 +139,7 @@ export async function GET(req: NextRequest) {
       memo,
       cardPay,
       cardFee,
+      billNote: await noteRead,
     });
   } catch (error) {
     console.error('GET /api/players/unpaid error:', error);

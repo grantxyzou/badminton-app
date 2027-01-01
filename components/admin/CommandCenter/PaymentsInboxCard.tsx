@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import CardHeader from '@/components/primitives/CardHeader';
+import AIBadge from '@/components/primitives/AIBadge';
 import ListRow from '@/components/primitives/ListRow';
 import StateCard, { StateLink } from '@/components/primitives/StateCard';
 import { BottomSheet, BottomSheetHeader, BottomSheetBody, BottomSheetFooter } from '@/components/BottomSheet';
+import { CLUB_TIME_ZONE } from '@/lib/fmt';
 import { useOnline } from '@/lib/useOnline';
 import type { EtransferPayment, PaymentAllocation } from '@/lib/types';
 import { useRevealReady } from '@/components/primitives/Reveal';
@@ -496,6 +498,25 @@ interface OwedResponse {
   stringing: { jobId: string; jobNo: string; racketLabel: string; amount: number }[];
 }
 
+/** Who the assistant thinks an unknown sender is (app/api/admin/assist/payer). */
+interface PayerGuess {
+  name: string;
+  why: string;
+  amountFits: boolean;
+  /** The lines the amount pays exactly, ticked when the guess is used. */
+  refs: string[];
+}
+
+/** The app's inputs fill their row; a tick box sits beside its label. */
+const CHECKBOX = { width: 'auto', flexShrink: 0 } as const;
+
+const PAYER_WHY: Record<string, string> = {
+  short_form: 'It looks like a short form of the bank’s name.',
+  same_parts: 'It shares parts of the bank’s name.',
+  spelling: 'It is close to the bank’s spelling.',
+  other_script: 'It looks like the same name in another script.',
+};
+
 function AssignSheet({ payment, onClose, onDone }: { payment: EtransferPayment; onClose: () => void; onDone: () => void }) {
   const online = useOnline();
   // A card row is Stripe money (lib/cardPay.ts `fileCardReview`): no bank name
@@ -513,6 +534,7 @@ function AssignSheet({ payment, onClose, onDone }: { payment: EtransferPayment; 
   const [owedError, setOwedError] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [remember, setRemember] = useState(true);
+  const [guess, setGuess] = useState<PayerGuess | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -523,6 +545,19 @@ function AssignSheet({ payment, onClose, onDone }: { payment: EtransferPayment; 
       .catch(() => setRoster([]));
   }, []);
 
+  // Only for a name nobody knows. An extra over the list below it, so no
+  // answer and a failed one both show nothing.
+  const unknown = payment.source === 'etransfer' && payment.reason === 'unknown_sender' && payment.authenticated;
+  useEffect(() => {
+    if (!unknown) return;
+    let cancelled = false;
+    fetch(`${BASE}/api/admin/assist/payer?paymentId=${encodeURIComponent(payment.id)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { suggestion?: PayerGuess | null } | null) => { if (!cancelled) setGuess(d?.suggestion ?? null); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [unknown, payment.id]);
+
   useEffect(() => {
     if (!name) return;
     setOwed(null);
@@ -532,15 +567,22 @@ function AssignSheet({ payment, onClose, onDone }: { payment: EtransferPayment; 
       .then((d: OwedResponse) => {
         setOwed(d);
         const proposed = suggestions.find((s) => s.name === name)?.proposed ?? [];
-        setPicked(new Set(proposed.map((a: PaymentAllocation) => a.ref)));
+        setPicked(new Set(guess?.name === name ? guess.refs : proposed.map((a: PaymentAllocation) => a.ref)));
       })
       .catch(() => setOwedError(true));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- suggestions are fixed for this sheet
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- suggestions are fixed for this sheet, and the guess is set before its name is
   }, [name]);
+
+  // A guessed person is not remembered unless the organiser ticks it, whether
+  // picked from the card or the list: a remembered name pays by itself after.
+  function choose(next: string) {
+    setRemember(next !== guess?.name);
+    setName(next);
+  }
 
   const lines = owed
     ? [
-        ...owed.sessions.map((s) => ({ ref: s.playerId, label: new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), cents: Math.round(s.owedAmount * 100) })),
+        ...owed.sessions.map((s) => ({ ref: s.playerId, label: new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: CLUB_TIME_ZONE }), cents: Math.round(s.owedAmount * 100) })),
         ...owed.stringing.map((j) => ({ ref: j.jobId, label: `Stringing ${j.jobNo}`, cents: Math.round(j.amount * 100) })),
       ]
     : [];
@@ -598,10 +640,24 @@ function AssignSheet({ payment, onClose, onDone }: { payment: EtransferPayment; 
               Check your bank shows this money before matching it — anyone can send an email that looks like Interac.
             </p>
           )}
+          {guess && !name && (
+            <div className="cc-mini-card flex items-start gap-3 motion-fade" style={{ padding: 'var(--space-3) var(--space-4)' }}>
+              <AIBadge label="Suggested by AI">AI</AIBadge>
+              <div className="flex-1 min-w-0">
+                <p className="fs-md" style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)' }}>Could be {guess.name}</p>
+                <p className="fs-sm" style={{ margin: 0, color: 'var(--text-muted)' }}>
+                  {PAYER_WHY[guess.why] ?? ''} {guess.amountFits ? 'The amount fits what they owe.' : 'The amount doesn’t fit what they owe.'}
+                </p>
+                <button type="button" className="cc-btn cc-btn-secondary" style={{ marginTop: 'var(--space-2)', width: '100%' }} onClick={() => choose(guess.name)}>
+                  Choose {guess.name}
+                </button>
+              </div>
+            </div>
+          )}
           {!isRefund && !isCredit && (
           <label className="flex flex-col gap-1">
             <span className="section-label-muted">Who paid</span>
-            <select className="fs-md" value={name} onChange={(e) => setName(e.target.value)}>
+            <select className="fs-md" value={name} onChange={(e) => choose(e.target.value)}>
               <option value="">Choose…</option>
               {suggestions.map((s) => (
                 <option key={`s-${s.name}`} value={s.name}>{s.name} (suggested)</option>
@@ -624,6 +680,7 @@ function AssignSheet({ payment, onClose, onDone }: { payment: EtransferPayment; 
                     <span className="flex items-center gap-2">
                       <input
                         type="checkbox"
+                        style={CHECKBOX}
                         checked={picked.has(l.ref)}
                         onChange={(e) => {
                           const next = new Set(picked);
@@ -647,7 +704,7 @@ function AssignSheet({ payment, onClose, onDone }: { payment: EtransferPayment; 
           )}
           {!isCard && payment.senderName && name && (
             <label className="flex items-center gap-2 fs-sm" style={{ color: 'var(--text-secondary)' }}>
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              <input type="checkbox" style={CHECKBOX} checked={remember} onChange={(e) => setRemember(e.target.checked)} />
               Remember “{payment.senderName}” as {name}
             </label>
           )}
