@@ -21,7 +21,6 @@ export type FlagName =
   | 'NEXT_PUBLIC_FLAG_MULTI_GROUP'
   | 'NEXT_PUBLIC_FLAG_LEDGER_MIRROR'
   | 'NEXT_PUBLIC_FLAG_STRINGING_INVOICE'
-  | 'NEXT_PUBLIC_FLAG_VOICE_SCORE'
   | 'NEXT_PUBLIC_FLAG_REPLAY'
   | 'NEXT_PUBLIC_FLAG_ORGANISER_ALERTS';
 
@@ -80,13 +79,6 @@ export const FLAGS: Record<FlagName, FlagMeta> = {
     plannedRemoval: '2026-12-31',
     note: 'Ship + 2 weeks once on in production. Retiring it deletes the creation-time check only: billOn on a job is the record, not the flag.',
   },
-  NEXT_PUBLIC_FLAG_VOICE_SCORE: {
-    description:
-      'Voice scoring on the courtside board, a proof of concept (docs/plans/voice-score.md): a Preview mic on Keep score that listens for the umpire\'s call ("eleven seven") and scores a rally only when the call is exactly one rally on from the board. Client-only: the browser\'s own recogniser, nothing stored or sent to our server. Hidden where the browser has no recogniser, and always in the store app. ON in production since 2026-11-13 (Grant), before legal.privacy says the browser sends the audio to its speech service: that sentence is still owed.',
-    owner: 'grant',
-    plannedRemoval: '2026-12-11',
-    note: 'The plan\'s Review-on date. Keep it (retire the flag, delete the off branch) or kill it (delete the mic, lib/useVoiceScore.ts, lib/voiceScore.ts and put Permissions-Policy back to microphone=()).',
-  },
   NEXT_PUBLIC_FLAG_REPLAY: {
     description:
       'The Replay, each member\'s year on court as story screens (docs/plans/season-wrapped.md). On, Home shows the Replay card in the level card\'s place and GET /api/replay answers; off, the route 404s and Home is unchanged. Read on both sides: the route checks it so the season read cannot be reached with the card hidden.',
@@ -115,8 +107,6 @@ function readFlag(name: FlagName): string | undefined {
       return process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
     case 'NEXT_PUBLIC_FLAG_STRINGING_INVOICE':
       return process.env.NEXT_PUBLIC_FLAG_STRINGING_INVOICE;
-    case 'NEXT_PUBLIC_FLAG_VOICE_SCORE':
-      return process.env.NEXT_PUBLIC_FLAG_VOICE_SCORE;
     case 'NEXT_PUBLIC_FLAG_REPLAY':
       return process.env.NEXT_PUBLIC_FLAG_REPLAY;
     case 'NEXT_PUBLIC_FLAG_ORGANISER_ALERTS':

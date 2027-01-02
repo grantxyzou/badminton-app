@@ -97,8 +97,6 @@ jobs:
           NEXT_PUBLIC_FLAG_LEDGER_MIRROR: 'true'
           NEXT_PUBLIC_FLAG_STRINGING_INVOICE: 'false'
           NEXT_PUBLIC_FLAG_STRINGING: 'true'
-          # Same as deploy-next.yml: on in production (docs/plans/voice-score.md).
-          NEXT_PUBLIC_FLAG_VOICE_SCORE: 'true'
           NEXT_PUBLIC_FLAG_REPLAY: 'true'
           NEXT_PUBLIC_FLAG_ORGANISER_ALERTS: 'true'
           NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}

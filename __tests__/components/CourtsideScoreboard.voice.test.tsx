@@ -8,8 +8,7 @@ import CourtsideScoreboard from '../../components/stats/CourtsideScoreboard';
 import { recognitionCtor, SESSION_WATCHDOG_MS } from '../../lib/useVoiceScore';
 
 /**
- * Voice scoring on the courtside board (docs/plans/voice-score.md), behind
- * NEXT_PUBLIC_FLAG_VOICE_SCORE. jsdom has no speech recogniser, so a fake one
+ * Voice scoring on the courtside board (docs/plans/voice-score.md). jsdom has no speech recogniser, so a fake one
  * stands in: each test speaks to it through `say()` and ends it through
  * `end()`, the way a browser's recogniser does.
  */
@@ -78,21 +77,13 @@ function setUserAgent(ua: string) {
 describe('CourtsideScoreboard voice (Preview)', () => {
   beforeEach(() => {
     FakeRecognition.instances = [];
-    process.env.NEXT_PUBLIC_FLAG_VOICE_SCORE = 'true';
     (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition = FakeRecognition;
   });
   afterEach(() => {
     cleanup();
-    delete process.env.NEXT_PUBLIC_FLAG_VOICE_SCORE;
     delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
     delete (window as unknown as { Capacitor?: unknown }).Capacitor;
     setUserAgent(UA);
-  });
-
-  it('flag off: no mic', () => {
-    process.env.NEXT_PUBLIC_FLAG_VOICE_SCORE = 'false';
-    renderBoard();
-    expect(screen.queryByRole('button', { name: /Listen for the score/ })).toBeNull();
   });
 
   it('a browser with no recogniser gets no mic, rather than a dead one', () => {
