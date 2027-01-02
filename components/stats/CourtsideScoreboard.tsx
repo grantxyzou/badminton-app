@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { useBodyScrollLock } from '@/components/BottomSheet/useBodyScrollLock';
 import { splitForFold, useDualScreen, useFold, type AreaStatus } from '@/lib/fold';
 import StatusBadge from '@/components/primitives/StatusBadge';
-import { isFlagOn } from '@/lib/flags';
 import { primeHaptics, tapSuccess } from '@/lib/haptics';
 import { addPoint, reachedInterval, scoreState, serving, type Score, type Side } from '@/lib/scoreRules';
 import { useVoiceScore, type VoiceProblem } from '@/lib/useVoiceScore';
@@ -33,7 +32,7 @@ import { heardText, isStartCall, matchCall, type Heard, type ParsedCall } from '
  * A fixed, portaled overlay (like a sheet): the split is measured against
  * the viewport, so it cannot sit inside the tab's scrolling column.
  *
- * VOICE (Preview, `NEXT_PUBLIC_FLAG_VOICE_SCORE`, docs/plans/voice-score.md):
+ * VOICE (Preview, docs/plans/voice-score.md):
  * the board first asks which side serves, and that tap turns the mic on. The
  * game starts at "zero zero"; from there a rally is scored only when the call
  * is exactly one rally on (`lib/voiceScore.ts`), so another court's call is
@@ -104,7 +103,6 @@ export default function CourtsideScoreboard({ open, onClose, onSave }: Props) {
   const outer = useDualScreen(open);
   const viewport = useViewportSize();
   const gridRef = useRef<HTMLDivElement | null>(null);
-  const voiceFlag = isFlagOn('NEXT_PUBLIC_FLAG_VOICE_SCORE');
   /** The last thing the mic made of a call, shown under it. */
   const [heard, setHeard] = useState<string | null>(null);
   /** A level-score call either side could have won: the board asks. */
@@ -194,10 +192,10 @@ export default function CourtsideScoreboard({ open, onClose, onSave }: Props) {
     }
     // 'same' (the board's own score repeated) and 'over' change nothing.
   };
-  const voice = useVoiceScore({ enabled: open && voiceFlag, onCalls });
+  const voice = useVoiceScore({ enabled: open, onCalls });
   const { stop: stopVoice, start: startVoice } = voice;
   /** Voice is on offer and nobody has said who serves: the first question. */
-  const needServer = voiceFlag && voice.supported && firstServer === null && !started;
+  const needServer = voice.supported && firstServer === null && !started;
   // The tap that answers also turns the mic on: the browser wants a tap
   // before it listens, and this is the one the person was making anyway.
   const chooseServer = (side: Side) => {
@@ -343,7 +341,7 @@ export default function CourtsideScoreboard({ open, onClose, onSave }: Props) {
 
       {/* The half in the hand, or on the bench. */}
       <section className="courtside-controls">
-        {voiceFlag && voice.supported && (
+        {voice.supported && (
           <div className="courtside-voice">
             {needServer ? (
               <div className="courtside-voice-ask" role="group" aria-label={t('voice.serveTitle')}>
