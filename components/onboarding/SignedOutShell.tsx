@@ -694,12 +694,17 @@ function LogInView({
   const tRec = useTranslations('recovery');
   const tAuth = useTranslations('profile.auth');
   const tPinCopy = useTranslations('pin');
-  const [mode, setMode] = useState<'email' | 'pin' | 'password'>('email');
+  const tProfile = useTranslations('profile');
+  const [mode, setMode] = useState<'email' | 'pin' | 'password' | 'pinReset'>('email');
   /** Signed in with a PIN that is their only way in: "Keep your account" first. */
   const [keepFor, setKeepFor] = useState<string | null>(null);
 
   const signedIn = ({ name }: { name: string }) => setIdentity({ name, sessionId: '' });
   const code = useEmailCode({ onSuccess: signedIn });
+  // "Forgot your PIN?": an email code to the account's address, then a new
+  // PIN, sent together in one verify (sign-up review, 18 Nov 2026, fix 1).
+  const reset = useEmailCode({ onSuccess: signedIn, pinReset: true });
+  const tReset = useTranslations('signedOut.pinReset');
   const pw = usePasswordSignIn({ onSuccess: signedIn });
   const pin = usePinSignIn({
     sessionId: '',
@@ -742,6 +747,96 @@ function LogInView({
     return <CheckEmailPage code={code} title={tl('title')} definite={false} />;
   }
 
+  if (mode === 'pinReset') {
+    if (reset.step === 'code') {
+      return <CheckEmailPage code={reset} title={tReset('title')} definite={false} />;
+    }
+    if (reset.step === 'pin') {
+      return (
+        <AuthStage
+          data-page="pin-reset-new"
+          title={tReset('title')}
+          onBack={reset.backToCode}
+          backLabel={t('back')}
+          heading={tReset('newHeading')}
+          copy={<p className="auth-copy">{tReset('newBody')}</p>}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void reset.verify();
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+          >
+            <input
+              className="auth-field"
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              value={reset.newPin}
+              onChange={(e) => reset.setNewPin(e.target.value)}
+              placeholder={tPinCopy('newLabel')}
+              aria-label={tPinCopy('newLabel')}
+              maxLength={4}
+              autoFocus
+            />
+            <input
+              className="auth-field"
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              value={reset.confirmPin}
+              onChange={(e) => reset.setConfirmPin(e.target.value)}
+              placeholder={tPinCopy('confirmLabel')}
+              aria-label={tPinCopy('confirmLabel')}
+              aria-invalid={reset.pinError === 'mismatch' || undefined}
+              maxLength={4}
+            />
+            {reset.pinError === 'mismatch' && (
+              <p role="alert" className="field-error">
+                {tPinCopy('mismatch')}
+              </p>
+            )}
+            {reset.pinError === 'too_common' && (
+              <p role="alert" className="field-error">
+                {tProfile('pinTooCommon')}
+              </p>
+            )}
+            {reset.error && (
+              <p role="alert" className="field-warn">
+                {reset.error}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="auth-btn auth-btn--primary"
+              disabled={reset.busy || !reset.online || reset.newPin.length !== 4 || reset.confirmPin.length !== 4}
+            >
+              {reset.busy ? tReset('saving') : tReset('save')}
+            </button>
+          </form>
+        </AuthStage>
+      );
+    }
+    return (
+      <AuthStage
+        data-page="pin-reset"
+        title={tReset('title')}
+        onBack={() => setMode('pin')}
+        backLabel={t('back')}
+        heading={tReset('heading')}
+        copy={<p className="auth-copy">{tReset('body')}</p>}
+        links={
+          <button type="button" className="link-quiet link-quiet--plain" onClick={onCantSignIn}>
+            {tReset('noEmail')}
+          </button>
+        }
+      >
+        <EmailCodeChoices code={reset} authProviders={[]} />
+      </AuthStage>
+    );
+  }
+
   if (mode === 'pin') {
     return (
       <AuthStage
@@ -752,7 +847,7 @@ function LogInView({
         logoTagline={tagline}
         links={
           <>
-            <button type="button" className="link-quiet link-quiet--plain" onClick={onCantSignIn}>
+            <button type="button" className="link-quiet link-quiet--plain" onClick={() => setMode('pinReset')}>
               {tl('forgotPin')}
             </button>
             <button type="button" className="link-quiet link-quiet--plain" onClick={() => setMode('password')}>

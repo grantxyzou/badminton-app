@@ -63,7 +63,7 @@ SEED_DEV_SCENARIO=fresh-thursday SEED_DEV_ADMIN=Grant:1130 \
 ```
 
 App at **http://localhost:3100/bpm**. The seed creates a signup-open session
-(Fri Jun 5, 11820 Horseshoe Way), 6 invite-list members (Lin has PIN 2468),
+(Fri Jun 5, 11820 Horseshoe Way), 6 invite-list members (Lin has PIN 2468 and the email lin@example.com, so "Forgot your PIN?" works locally: the 6-digit code prints in the server's terminal),
 a racket catalog, and skill snapshots — all in memory.
 
 ⚠️ **This command sets NO feature flags**, so whatever is still flag-gated
