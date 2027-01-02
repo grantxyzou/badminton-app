@@ -74,3 +74,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@capacitor-firebase/*"
         update-types: ["version-update:semver-major"]
+      # The badge and app-shortcuts plugins move with Capacitor too: their
+      # 9.0.0 needs `@capacitor/core >= 9`, so `npm ci` refused both (#1098,
+      # #1099, 2026-12-28).
+      - dependency-name: "@capawesome/*"
+        update-types: ["version-update:semver-major"]
