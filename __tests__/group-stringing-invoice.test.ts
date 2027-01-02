@@ -20,7 +20,7 @@ import {
 import { sendPushToMembers } from '@/lib/push';
 import { POST as sendInvoice } from '@/app/api/stringing/jobs/[id]/invoice/route';
 import { GET as listJobs } from '@/app/api/stringing/jobs/route';
-import { invoiceGateOpen, isBillable, isFinishedUnpaid, newJobBilling, awaitingInvoice } from '@/lib/stringingBilling';
+import { invoiceGateOpen, isBillable, isFinishedUnpaid, awaitingInvoice } from '@/lib/stringingBilling';
 import { invoiceNoOf, invoiceView, withInvoiceSent } from '@/lib/stringingInvoiceView';
 import { composeInvoiceEmail } from '@/lib/stringingInvoice';
 import { runInvoiceReminders } from '@/lib/stringingInvoiceRemind';
@@ -38,7 +38,6 @@ import type { StringingJob } from '@/lib/types';
  */
 const MULTI = 'NEXT_PUBLIC_FLAG_MULTI_GROUP';
 const STRINGING = 'NEXT_PUBLIC_FLAG_STRINGING';
-const INVOICE = 'NEXT_PUBLIC_FLAG_STRINGING_INVOICE';
 const ADMIN_ID = 'member-test-admin';
 const DAY = 24 * 3_600_000;
 
@@ -52,7 +51,6 @@ beforeEach(async () => {
   send.mockClear();
   process.env[MULTI] = 'true';
   process.env[STRINGING] = 'true';
-  process.env[INVOICE] = 'true';
   await seedTestAdminMember({ membership: false });
   zach = seedMember('Zach');
   kai = seedMember('Kai');
@@ -69,7 +67,6 @@ beforeEach(async () => {
 afterEach(() => {
   delete process.env[MULTI];
   delete process.env[STRINGING];
-  delete process.env[INVOICE];
 });
 
 function seedJob(groupId: string, over: Partial<StringingJob> = {}): StringingJob {
@@ -125,12 +122,6 @@ describe('the billing rule', () => {
     const job = { ...seedJob('club-x') };
     expect(jobEntries(job)).toEqual([]);
     expect(jobEntries(withInvoiceSent(job, '2026-11-15T00:00:00.000Z', ADMIN_ID))).toHaveLength(1);
-  });
-
-  it('a new job is stamped billOn only while the flag is on', () => {
-    expect(newJobBilling()).toEqual({ billOn: 'invoice' });
-    delete process.env[INVOICE];
-    expect(newJobBilling()).toEqual({});
   });
 });
 
@@ -241,9 +232,8 @@ describe('POST /api/stringing/jobs/[id]/invoice', () => {
     expect(res.status).toBe(400);
   });
 
-  it('flag off: closed for a job made without it, open for one made invoice-billed', async () => {
-    delete process.env[INVOICE];
-    expect((await post(seedJob('club-x', { billOn: undefined }), asOrganiser())).status).toBe(404);
+  it('takes a job from before invoices as well as an invoice-billed one', async () => {
+    expect((await post(seedJob('club-x', { billOn: undefined }), asOrganiser())).status).toBe(200);
     expect((await post(seedJob('club-x'), asOrganiser())).status).toBe(200);
   });
 

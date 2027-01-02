@@ -1,7 +1,7 @@
 # Send an invoice for a restring
 
 **Track:** North Star pillar 4 (equipment service), with pillar 3 (admin cost-automation): the money half of a restring, beside `docs/plans/card-pay-prototype.md`.
-**Status:** in-flight (`NEXT_PUBLIC_FLAG_STRINGING_INVOICE` ON in production from 2026-11-16; Grant: "turn on invoices")
+**Status:** in-flight (ON in production from 2026-11-16; Grant: "turn on invoices"; its flag retired 2027-01-02)
 **Review on:** 2027-01-15 — for invoiced restrings over the first four weeks with the flag on: how many days from "Send invoice" to paid (median), how many needed the day-3 or day-7 reminder, and did any invoiced job reach the reconcile as a mismatch?
 
 ## Problem

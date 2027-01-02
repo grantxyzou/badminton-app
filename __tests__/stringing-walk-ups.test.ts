@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { GET, POST, toPlayerJob, toStringerJob } from '../app/api/stringing/jobs/route';
 import { PATCH } from '../app/api/stringing/jobs/[id]/route';
+import { POST as sendInvoice } from '../app/api/stringing/jobs/[id]/invoice/route';
 import { GET as stockGet, POST as stockPost } from '../app/api/stringing/stock/route';
 import { PATCH as stringsPatch } from '../app/api/stringing/strings/route';
 import { notifyPlayerOfStage, notifyPlayerOfPendingEdit } from '../lib/stringingNotifyDispatch';
@@ -314,6 +315,13 @@ describe('money: paid at pickup, on nobody’s balance, and the reconcile stays 
   it('mirrors the charge under its own partition, counts as unlisted while owed, and nets to zero once paid', async () => {
     const { body } = await createWalkUp();
     await patch(body.job, { status: 'ready' });
+    // Ready alone owes nothing: the invoice is what bills it.
+    expect(ledger().filter((e) => e.ref?.id === body.job.id)).toEqual([]);
+    const sent = await sendInvoice(
+      makeAdminRequest('POST', `http://x/api/stringing/jobs/${body.job.id}/invoice`, { memberId: body.job.memberId }),
+      { params: Promise.resolve({ id: body.job.id }) },
+    );
+    expect(sent.status).toBe(200);
     const charge = ledger().find((e) => e.kind === 'charge' && e.ref?.id === body.job.id)!;
     expect(charge).toBeDefined();
     expect(charge.memberId).toBe(body.job.memberId);

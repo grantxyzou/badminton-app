@@ -42,7 +42,7 @@ const live = (refId: string) => {
 };
 const codes = async () => (await runReconcile('bpm')).mismatches.map((m) => [m.code, m.ref.kind, m.ledgerCents, m.liveCents]);
 
-const flags = ['NEXT_PUBLIC_FLAG_LEDGER_MIRROR', 'NEXT_PUBLIC_FLAG_STRINGING', 'NEXT_PUBLIC_FLAG_STRINGING_INVOICE'] as const;
+const flags = ['NEXT_PUBLIC_FLAG_LEDGER_MIRROR', 'NEXT_PUBLIC_FLAG_STRINGING'] as const;
 const before: Record<string, string | undefined> = {};
 
 let lin: { id: string };
@@ -242,26 +242,13 @@ describe('GAP 4 — FIXED: an account owing for a finished stringing job cannot 
   });
 });
 
-describe('GAP 5 — a job CREATED already finished and priced gets no charge until someone touches it (invoice flag off)', () => {
-  it('missing_charge until the next PATCH heals it', async () => {
-    delete process.env.NEXT_PUBLIC_FLAG_STRINGING_INVOICE; // bills at Ready, as every pre-invoice job did
+describe('GAP 5 — closed: a job CREATED already finished and priced owes nothing until its invoice, which mirrors', () => {
+  it('the check finds no gap, and the job is stamped to bill on its invoice', async () => {
     const res = await createJob(makeAdminRequest('POST', `${BASE}/stringing/jobs`, {
       memberId: lin.id, memberName: 'Lin', racketLabel: 'Astrox', stringLabel: 'BG65', tensionMains: 24, tensionCrosses: 26, status: 'ready', priceCents: 2800,
     }));
     expect(res.status).toBe(201);
-    const job = (await res.json()).job as StringingJob;
-    // TODAY: POST /api/stringing/jobs calls no mirror. FIXED: it calls
-    // mirrorStringingChanged(prev = an empty job, next = created).
-    expect(ledger().filter((e) => e.ref?.id === job.id)).toEqual([]);
-    expect(await codes()).toEqual([['missing_charge', 'stringing', 0, 2800]]);
-  });
-
-  it('with the invoice flag ON (production) the same job owes nothing until its invoice, which mirrors — no gap', async () => {
-    process.env.NEXT_PUBLIC_FLAG_STRINGING_INVOICE = 'true';
-    const res = await createJob(makeAdminRequest('POST', `${BASE}/stringing/jobs`, {
-      memberId: lin.id, memberName: 'Lin', racketLabel: 'Astrox', stringLabel: 'BG65', tensionMains: 24, tensionCrosses: 26, status: 'ready', priceCents: 2800,
-    }));
-    expect(res.status).toBe(201);
+    expect((await res.json()).job.billOn).toBe('invoice');
     expect(await codes()).toEqual([]);
   });
 });
