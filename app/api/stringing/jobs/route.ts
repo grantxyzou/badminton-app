@@ -41,7 +41,7 @@ import {
   WALK_UP_NAME_MAX,
   WALK_UP_CONTACT_MAX,
 } from '@/lib/stringing';
-import { isBillable, newJobBilling } from '@/lib/stringingBilling';
+import { isBillable } from '@/lib/stringingBilling';
 import { isNoCharge, noChargeOf } from '@/lib/stringingCharge';
 import { withListPrice } from '@/lib/stringingListPrice';
 import { invoiceRefusal, invoiceView } from '@/lib/stringingInvoiceView';
@@ -518,7 +518,8 @@ export async function POST(req: NextRequest) {
       history: [{ status, at: now, by: admin.memberId ?? null }],
       ...(walkUp ? { walkUp: true } : {}),
       ...(walkUpContact ? { walkUpContact } : {}),
-      ...newJobBilling(),
+      // Owed once its invoice is sent, not at Ready (docs/plans/stringing-invoice.md).
+      billOn: 'invoice',
     };
     // The shelf's price for this string today, beside the job's own.
     const job = await withListPrice(scope.groupId, drafted);

@@ -15,9 +15,6 @@
  * which never throws). A second tap inside a minute answers 409 `sending`,
  * so a double tap is one invoice. The answer says whether anything reached
  * the person; when nothing did, the bench offers the picture to share.
- *
- * Open while `NEXT_PUBLIC_FLAG_STRINGING_INVOICE` is on, and always for a job
- * that was made invoice-billed, so turning the flag off strands nobody.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { groupScope } from '@/lib/groupScope';
@@ -69,9 +66,6 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const scope = groupScope(groupId);
     const job = await scope.read<StringingJob>('stringingJobs', id, memberId);
     if (!job || job.id !== id || job.memberId !== memberId) {
-      return NextResponse.json({ error: 'not_found' }, { status: 404 });
-    }
-    if (!isFlagOn('NEXT_PUBLIC_FLAG_STRINGING_INVOICE') && job.billOn !== 'invoice') {
       return NextResponse.json({ error: 'not_found' }, { status: 404 });
     }
 

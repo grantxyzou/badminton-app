@@ -20,7 +20,6 @@ export type FlagName =
   | 'NEXT_PUBLIC_FLAG_STRINGING'
   | 'NEXT_PUBLIC_FLAG_MULTI_GROUP'
   | 'NEXT_PUBLIC_FLAG_LEDGER_MIRROR'
-  | 'NEXT_PUBLIC_FLAG_STRINGING_INVOICE'
   | 'NEXT_PUBLIC_FLAG_VOICE_SCORE'
   | 'NEXT_PUBLIC_FLAG_REPLAY'
   | 'NEXT_PUBLIC_FLAG_ORGANISER_ALERTS';
@@ -73,13 +72,6 @@ export const FLAGS: Record<FlagName, FlagMeta> = {
     plannedRemoval: '2026-12-05',
     note: 'Retire once the reconcile (stage 2) has run clean for four weeks and stage 4 (ledger as truth) is planned — the off branch is only the no-op.',
   },
-  NEXT_PUBLIC_FLAG_STRINGING_INVOICE: {
-    description:
-      'Send an invoice for a restring (docs/plans/stringing-invoice.md). On, a job made from then on is stamped billOn "invoice" and becomes money owed only when its stringer or an organiser sends the invoice (push without the amount, email with it, or a shared picture), with one reminder to the player at day 3 and one to the sender at day 7. Read SERVER-side at job creation; jobs made while it is off bill at Ready as before, and an invoiced job keeps its invoice if it goes off.',
-    owner: 'grant',
-    plannedRemoval: '2026-12-31',
-    note: 'Ship + 2 weeks once on in production. Retiring it deletes the creation-time check only: billOn on a job is the record, not the flag.',
-  },
   NEXT_PUBLIC_FLAG_VOICE_SCORE: {
     description:
       'Voice scoring on the courtside board, a proof of concept (docs/plans/voice-score.md): a Preview mic on Keep score that listens for the umpire\'s call ("eleven seven") and scores a rally only when the call is exactly one rally on from the board. Client-only: the browser\'s own recogniser, nothing stored or sent to our server. Hidden where the browser has no recogniser, and always in the store app. ON in production since 2026-11-13 (Grant), before legal.privacy says the browser sends the audio to its speech service: that sentence is still owed.',
@@ -113,8 +105,6 @@ function readFlag(name: FlagName): string | undefined {
       return process.env.NEXT_PUBLIC_FLAG_MULTI_GROUP;
     case 'NEXT_PUBLIC_FLAG_LEDGER_MIRROR':
       return process.env.NEXT_PUBLIC_FLAG_LEDGER_MIRROR;
-    case 'NEXT_PUBLIC_FLAG_STRINGING_INVOICE':
-      return process.env.NEXT_PUBLIC_FLAG_STRINGING_INVOICE;
     case 'NEXT_PUBLIC_FLAG_VOICE_SCORE':
       return process.env.NEXT_PUBLIC_FLAG_VOICE_SCORE;
     case 'NEXT_PUBLIC_FLAG_REPLAY':

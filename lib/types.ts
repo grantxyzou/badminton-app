@@ -1360,8 +1360,7 @@ export interface StringingJob {
   /**
    * WHEN THE JOB BECOMES MONEY OWED (`docs/plans/stringing-invoice.md`).
    * `'invoice'`: only once the stringer or an organiser sends the invoice.
-   * Stamped at creation while `NEXT_PUBLIC_FLAG_STRINGING_INVOICE` is on.
-   * Absent (every older job, and every job made while the flag is off): at
+   * Stamped on every new job since 2026-11-16. Absent (every older job): at
    * Ready, as it always was. Read only through `invoiceGateOpen`. Additive.
    */
   billOn?: 'invoice';

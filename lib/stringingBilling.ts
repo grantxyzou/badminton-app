@@ -26,7 +26,6 @@
  *     billing late.
  */
 import type { StringingJob } from './types';
-import { isFlagOn } from './flags';
 
 export interface StringingCharge {
   jobId: string;
@@ -134,14 +133,4 @@ export function stringingTotal(charges: StringingCharge[]): number {
   // lines is the kind of thing people notice and stop trusting.
   const cents = charges.reduce((sum, c) => sum + Math.round(c.amount * 100), 0);
   return cents / 100;
-}
-
-/**
- * What a NEW job is stamped with: `{ billOn: 'invoice' }` while
- * `NEXT_PUBLIC_FLAG_STRINGING_INVOICE` is on, nothing otherwise. Read on the
- * server at creation, so the flag decides only for jobs made from then on and
- * turning it off strands no invoice (docs/plans/stringing-invoice.md).
- */
-export function newJobBilling(): Pick<StringingJob, 'billOn'> {
-  return isFlagOn('NEXT_PUBLIC_FLAG_STRINGING_INVOICE') ? { billOn: 'invoice' } : {};
 }
